@@ -33,6 +33,10 @@ gem 'image_processing', '1.4.0'
 
 group :development, :test do
   gem 'debug', platforms: %i[mri], require: 'debug/prelude'
+
+  gem 'factory_bot_rails', '6.5.1'
+  gem 'pry-byebug',        '3.12.0'
+  gem 'pry-rails',         '0.3.11'
 end
 
 group :development do
@@ -45,4 +49,11 @@ group :development do
   gem 'rubocop-rspec',         '3.9.0',  require: false
   gem 'rubocop-rspec_rails',   '2.32.0', require: false
   gem 'rubocop-thread_safety', '0.7.3',  require: false
+end
+
+group :test do
+  gem 'database_cleaner-active_record', '2.2.2'
+  gem 'rspec-rails',                    '8.0.4'
+  gem 'shoulda-matchers',               '7.0.1'
+  gem 'simplecov',                      '0.22.0'
 end

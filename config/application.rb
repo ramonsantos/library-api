@@ -40,5 +40,19 @@ module LibraryApi
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    config.generators do |generator|
+      generator.factory_bot(suffix: 'factory')
+
+      generator.test_framework(
+        :rspec,
+        fixtures: false,
+        view_specs: false,
+        helper_specs: false,
+        request_specs: true,
+        controller_specs: false,
+        routing_specs: false
+      )
+    end
   end
 end

@@ -31,3 +31,8 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+# Test coverage files
+coverage
+
+# VSCode
+/.vscode/*
