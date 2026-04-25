@@ -1,0 +1,39 @@
+name: "library_api"
+
+services:
+  database:
+    image: postgres:18.0
+    container_name: library_api_db
+    volumes:
+    - database:/data/postgres
+    ports:
+    - "5432:5432"
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PGDATA: /data/postgres
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/app
+      - bundle:/usr/local/bundle
+    working_dir: /app
+    environment:
+      BUNDLE_GEMFILE: /app/Gemfile
+      DATABASE_HOST: database
+      PORT: 3000
+    depends_on:
+      - database
+    ports:
+      - "3000:3000"
+    command: bin/rails s --port 3000 --binding 0.0.0.0 -P /dev/null
+    tty:  true
+    stdin_open: true
+
+volumes:
+  database:
+  bundle:
