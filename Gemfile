@@ -49,6 +49,9 @@ group :development do
   gem 'rubocop-rspec',         '3.9.0',  require: false
   gem 'rubocop-rspec_rails',   '2.32.0', require: false
   gem 'rubocop-thread_safety', '0.7.3',  require: false
+  gem 'ruby-lsp-brakeman',               require: false
+  gem 'ruby-lsp-factory_bot',            require: false
+  gem 'ruby-lsp-rspec',                  require: false
 end
 
 group :test do
