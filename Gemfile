@@ -42,3 +42,13 @@ group :development, :test do
   # Static analysis for security vulnerabilities [https://brakemanscanner.org/]
   gem "brakeman", require: false
 end
+
+group :development do
+  gem 'rubocop',               '1.86.1', require: false
+  gem 'rubocop-factory_bot',   '2.28.0', require: false
+  gem 'rubocop-performance',   '1.26.1', require: false
+  gem 'rubocop-rails',         '2.34.3', require: false
+  gem 'rubocop-rspec',         '3.9.0',  require: false
+  gem 'rubocop-rspec_rails',   '2.32.0', require: false
+  gem 'rubocop-thread_safety', '0.7.3',  require: false
+end
