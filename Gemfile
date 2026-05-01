@@ -29,7 +29,7 @@ gem 'benchmark', '0.5.0'
 gem 'image_processing', '1.4.0'
 
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
-# gem "rack-cors"
+gem 'rack-cors', '3.0.0'
 
 # Use Versionist to manage API versions
 gem 'versionist', '2.0.1'
