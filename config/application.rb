@@ -46,6 +46,7 @@ module LibraryApi
 
     config.generators do |generator|
       generator.factory_bot(suffix: 'factory')
+      generator.orm(:active_record, primary_key_type: :uuid)
 
       generator.test_framework(
         :rspec,
