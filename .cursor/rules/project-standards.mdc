@@ -1,0 +1,41 @@
+---
+description: Stack, estilo e escopo — regra global do repositório
+alwaysApply: true
+---
+
+# Padrões do projeto (sempre aplicar)
+
+## Comunicação
+
+- **Respostas ao time / documentação gerada:** português.
+- **Código-fonte (nomes de classes, métodos, comentários no código):** inglês.
+
+## Stack técnica
+
+| Área | Versão / ferramenta |
+|------|---------------------|
+| Ruby | 4.0 |
+| Rails | 8.1 (API only) |
+| Persistência | PostgreSQL 18 |
+| Testes | RSpec Rails 8.0, FactoryBot, Shoulda-matchers |
+
+## Arquitetura
+
+- Rails way e service object quando fizer sentido.
+- Antes de criar algo novo, **buscar padrão existente**.
+
+## Estilo de código
+
+- Ruby idiomático + convenções Rails.
+- **RuboCop:** seguir `.rubocop.yml`.
+- **Escopo de mudança:** alterar só o necessário para a tarefa; não refatorar ou reformatar arquivos não relacionados.
+
+## Testes (resumo)
+
+- Priorizar **TDD** quando fizer sentido.
+- Evitar mocks que **escondem** comportamento real.
+- Seguir arquivos de rules específicas para cada arquivo de teste.
+
+## Dependências
+
+- **Não** sugerir gem externa se o **Rails** (ou stack já adotada) já resolver de forma estável.

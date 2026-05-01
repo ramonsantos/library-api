@@ -1,0 +1,56 @@
+---
+description: Padrões RSpec para todo spec em spec/**/*_spec.rb
+globs: "spec/**/*_spec.rb"
+alwaysApply: true
+---
+
+# Testes RSpec
+
+Aplica-se a qualquer arquivo `spec/**/*_spec.rb`. Regras mais específicas (contract, interactor, context e etc) estão em outros `.mdc` no mesmo diretório.
+
+## Idioma e blocos
+
+- **`describe` / `context` / `it`:** descrições em **inglês**.
+- **Não usar** `shared_examples` nem `shared_context`.
+- Organizar fluxos com **`context 'when success'`** e **`context 'when error'`** (ou equivalente) dentro do `describe` quando fizer sentido.
+
+## Dados e integração
+
+- Preferir **`let`** a variáveis locais nos exemplos.
+- Preferir **banco real** (FactoryBot, Mongoid): criar registros e exercitar o fluxo completo. Evitar mockar repositórios em testes onde a integração importa (ex.: interactors). Mocks só quando isolam algo externo inevitável (API, fila, etc.).
+
+## I18n em expectativas
+
+- **Não usar** `I18n.t('...')` nem chaves de tradução nas asserções.
+- Usar o **valor literal** da mensagem (o texto que o usuário ou a lib exibe), ex.: `'must be a string'`, `'is missing'`.
+
+## Composição de `let` (evitar `merge` no mesmo `let`)
+
+**Evitar:** um único `let(:attrs)` base e, em outro exemplo, `attrs.merge(chave: valor)` para mudar cenário.
+
+**Preferir:** um `let` por valor que muda entre contextos; outro `let` compõe o hash a partir desses `let`s.
+
+```ruby
+# Ruim — merge para variar cenário
+let(:valid_attributes) { { id: 'x', platform_account_id: '123' } }
+
+it { expect { described_class.create!(valid_attributes.merge(platform_account_id: true)) }.to raise_error(...) }
+
+# Bom — composição por contexto
+let(:platform_account_id) { '123' }
+let(:attributes) { { id: 'x', platform_account_id: platform_account_id } }
+
+context 'when success' do
+  it 'creates segment' do
+    expect { described_class.create!(attributes) }.to eq(true)
+  end
+end
+
+context 'when type error' do
+  let(:platform_account_id) { 123 }
+
+  it 'raises error when platform_account_id is not a string' do
+    expect { described_class.create!(attributes) }.to raise_error(...)
+  end
+end
+```

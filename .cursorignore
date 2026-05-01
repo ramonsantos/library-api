@@ -1,0 +1,16 @@
+.github/
+.kamal/
+.roo/
+.vscode/
+bin/
+coverage/
+log/
+public/
+storage/
+tmp/
+vendor/
+.dockerignore
+.gitattributes
+.gitignore
+.rspec
+.rubocop.yml
