@@ -3,5 +3,6 @@
 Rails.application.routes.draw do
   get 'up' => 'rails/health#show', as: :rails_health_check
 
-  api_version(module: 'V1', header: { name: 'X-Version', value: 'v1' })
+  api_version(module: 'V1', header: { name: 'X-Version', value: 'v1' }) do
+  end
 end
