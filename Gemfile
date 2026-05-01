@@ -31,6 +31,9 @@ gem 'image_processing', '1.4.0'
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 # gem "rack-cors"
 
+# Use Versionist to manage API versions
+gem 'versionist', '2.0.1'
+
 group :development, :test do
   gem 'debug', platforms: %i[mri], require: 'debug/prelude'
 
