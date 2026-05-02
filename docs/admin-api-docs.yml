@@ -1,0 +1,236 @@
+openapi: 3.0.3
+info:
+  title: API de Biblioteca — Admin
+  description: |
+    Documentação dos endpoints administrativos da API de Biblioteca (versão v1 via cabeçalho `X-Version`).
+  version: '1.0'
+tags:
+  - name: categories
+    description: Categorias
+
+servers:
+  - url: http://localhost:3000
+    description: Ambiente de desenvolvimento
+
+paths:
+  /admin/categories:
+    post:
+      tags:
+        - categories
+      summary: Cria uma nova categoria de livro
+      description: |
+        Cria uma categoria. O corpo segue o formato JSON:API (`data` com `type` e `attributes`).
+        É necessário o cabeçalho `X-Version: v1` (o valor é case-insensitive em HTTP).
+      operationId: createAdminCategory
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+        - $ref: '#/components/parameters/AcceptJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCategoryRequest'
+            examples:
+              default:
+                summary: Corpo válido
+                value:
+                  data:
+                    type: category
+                    attributes:
+                      name: História
+                      code: historia
+      responses:
+        '201':
+          description: Categoria criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryCreatedResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 550e8400-e29b-41d4-a716-446655440000
+                      type: category
+                      attributes:
+                        name: História
+                        code: historia
+        '400':
+          description: Requisição inválida — estrutura do JSON ausente ou incorreta (ex. falta de `data`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                missingData:
+                  summary: Atributo raiz `data` ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'data' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data
+        '409':
+          description: Conflito — recurso já existe (ex. `code` duplicado)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                duplicateCode:
+                  value:
+                    errors:
+                      - title: Resource already exists
+                        detail: This Category already exists
+                        code: resource_already_exists
+                        source: {}
+        '422':
+          description: Entidade não processável — erros de validação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                validationErrors:
+                  summary: Nome em branco e código já em uso
+                  value:
+                    errors:
+                      - title: Resource already exists
+                        detail: The Category already exists
+                        code: resource_already_exists
+                        source:
+                          pointer: /data/attributes/code
+                      - title: Attribute is required
+                        detail: The attribute 'name' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/name
+
+components:
+  parameters:
+    XVersion:
+      in: header
+      name: X-Version
+      required: true
+      description: Versão da API (obrigatório para rotas versionadas).
+      schema:
+        type: string
+        enum:
+          - v1
+      example: v1
+
+    ContentTypeJson:
+      in: header
+      name: Content-Type
+      required: false
+      schema:
+        type: string
+        enum:
+          - application/json
+      example: application/json
+
+    AcceptJson:
+      in: header
+      name: Accept
+      required: false
+      schema:
+        type: string
+        enum:
+          - application/json
+      example: application/json
+
+  schemas:
+    CreateCategoryRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              example: category
+            attributes:
+              type: object
+              required:
+                - name
+                - code
+              properties:
+                name:
+                  type: string
+                  example: História
+                code:
+                  type: string
+                  example: historia
+
+    CategoryCreatedResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - id
+            - type
+            - attributes
+          properties:
+            id:
+              type: string
+              format: uuid
+              description: Identificador da categoria
+            type:
+              type: string
+              example: category
+            attributes:
+              type: object
+              required:
+                - name
+                - code
+              properties:
+                name:
+                  type: string
+                code:
+                  type: string
+
+    JsonApiErrorItem:
+      type: object
+      required:
+        - title
+        - detail
+        - code
+        - source
+      properties:
+        title:
+          type: string
+        detail:
+          type: string
+        code:
+          type: string
+          description: Código estável do erro (ex. `attribute_blank`, `resource_already_exists`)
+        source:
+          type: object
+          description: |
+            Metadados do erro. Pode incluir `pointer` (JSON Pointer ao campo) ou ser um objeto vazio.
+          properties:
+            pointer:
+              type: string
+              example: /data/attributes/name
+          additionalProperties: true
+
+    JsonApiErrorsResponse:
+      type: object
+      required:
+        - errors
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/JsonApiErrorItem'
