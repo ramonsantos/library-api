@@ -33,6 +33,18 @@ services:
     command: bin/rails s --port 3000 --binding 0.0.0.0 -P /dev/null
     tty:  true
     stdin_open: true
+  api_docs:
+    image: swaggerapi/swagger-ui
+    restart: unless-stopped
+    ports:
+      - 3001:8080
+    volumes:
+      - ./:/usr/share/nginx/html/docs/
+    environment:
+      - "URLS_PRIMARY_NAME=API de Biblioteca"
+      - "URLS=[
+          {url: '/docs/docs/library.yml', name: 'API de Biblioteca'},
+        ]"
 
 volumes:
   database:

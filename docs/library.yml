@@ -1,0 +1,138 @@
+openapi: 3.0.3
+info:
+  title: API de Biblioteca
+  description: API de Biblioteca
+  version: '1.0'
+tags:
+  - name: authentication
+    description: Autenticação
+  - name: categories
+    description: Categorias
+servers:
+  - url: localhost:3000/
+    description: Ambiente de desenvolvimento
+
+
+
+paths:
+  /library/categories:
+    post:
+      summary: Cria uma nova categoria de livro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: object
+                  required:
+                    - name
+                    - code
+                  properties:
+                    name:
+                      type: string
+                      example: Ficção Científica
+                    code:
+                      type: string
+                      example: sci-fi
+      parameters:
+        - in: header
+          name: X-Version
+          required: true
+          schema:
+            type: string
+          example: v1
+      responses:
+        201:
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        example: '123'
+                      name:
+                        type: string
+                        example: Ficção Científica
+                      code:
+                        type: string
+                        example: sci-fi
+        401:
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                          example: Unauthorized
+                        detail:
+                          type: string
+                          example: Authentication token is missing or invalid.
+        403:
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                          example: Forbidden
+                        detail:
+                          type: string
+                          example: You do not have permission to perform this action.
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                          example: Conflict
+                        detail:
+                          type: string
+                          example: Resource already exists.
+        422:
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                          example: Unprocessable Content
+                        detail:
+                          type: string
+                          example: Name can't be blank
