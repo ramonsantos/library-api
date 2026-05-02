@@ -4,5 +4,8 @@ Rails.application.routes.draw do
   get 'up' => 'rails/health#show', as: :rails_health_check
 
   api_version(module: 'V1', header: { name: 'X-Version', value: 'v1' }) do
+    namespace :admin do
+      resources :categories, only: [:create]
+    end
   end
 end

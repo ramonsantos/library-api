@@ -41,9 +41,9 @@ services:
     volumes:
       - ./:/usr/share/nginx/html/docs/
     environment:
-      - "URLS_PRIMARY_NAME=API de Biblioteca"
+      - "URLS_PRIMARY_NAME=API Administrativa de Biblioteca"
       - "URLS=[
-          {url: '/docs/docs/library.yml', name: 'API de Biblioteca'},
+          {url: '/docs/docs/admin-api-docs.yml', name: 'API Administrativa de Biblioteca'},
         ]"
 
 volumes:

@@ -1,0 +1,69 @@
+# frozen_string_literal: true
+
+class ApiErrorSerializer
+  attr_reader :error, :options
+
+  def initialize(error, options = {})
+    @error   = error
+    @options = options
+  end
+
+  def serialize(method)
+    { errors: send(method) }
+  end
+
+  private
+
+  def parameter_missing
+    [
+      {
+        title: 'Attribute is required',
+        detail: "The attribute '#{error.param}' can't be blank",
+        code: :attribute_blank,
+        source: { pointer: build_source_pointer(error.param) }
+      }
+    ]
+  end
+
+  def record_not_unique
+    [
+      {
+        title: 'Resource already exists',
+        detail: "This #{error.model_name.capitalize} already exists",
+        code: :resource_already_exists,
+        source: {}
+      }
+    ]
+  end
+
+  def record_invalid
+    record.errors.errors.map! do |error|
+      {
+        title:  I18n.t("api_error.record_invalid.#{error.type}.title"),
+        detail: build_detail(record.class, error),
+        code:   I18n.t("api_error.record_invalid.#{error.type}.code"),
+        source: { pointer: build_source_pointer(error.attribute) }
+      }
+    end
+  end
+
+  def build_detail(record, error, type = nil)
+    I18n.t(
+      "api_error.record_invalid.#{type || error.type}.detail",
+      entity: record,
+      attribute: error.attribute,
+      count: error.try(:options).try(:fetch, :count, nil)
+    )
+  end
+
+  def record
+    @record ||= error.record
+  end
+
+  def build_source_pointer(attribute)
+    return '/data'            if attribute == :data
+    return '/data/attributes' if attribute == :attributes
+
+    "/data/attributes/#{attribute}"
+  end
+end

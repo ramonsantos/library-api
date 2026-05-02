@@ -96,6 +96,7 @@ Style/MethodCallWithArgsParentheses:
     - to
     - not_to
     - describe
+    - raise
 
 Style/NumericLiterals:
   Enabled: false
