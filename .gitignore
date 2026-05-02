@@ -36,3 +36,6 @@ coverage
 
 # VSCode
 /.vscode/*
+
+# Pry
+.pryrc

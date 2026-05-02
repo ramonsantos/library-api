@@ -34,6 +34,9 @@ gem 'rack-cors', '3.0.0'
 # Use Versionist to manage API versions
 gem 'versionist', '2.0.1'
 
+# Use JSONAPI::Serializer to serialize data
+gem 'jsonapi-serializer', '2.2.0'
+
 group :development, :test do
   gem 'debug', platforms: %i[mri], require: 'debug/prelude'
 

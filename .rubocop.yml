@@ -89,6 +89,7 @@ Style/MethodCallWithArgsParentheses:
     - put
     - patch
     - delete
+    - attributes
   AllowedMethods:
     - prepend
     - include
