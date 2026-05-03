@@ -37,6 +37,9 @@ gem 'versionist', '2.0.1'
 # Use JSONAPI::Serializer to serialize data
 gem 'jsonapi-serializer', '2.2.0'
 
+# Use Pagy to paginate data
+gem 'pagy', '43.5.3'
+
 group :development, :test do
   gem 'debug', platforms: %i[mri], require: 'debug/prelude'
 
