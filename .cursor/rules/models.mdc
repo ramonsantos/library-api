@@ -1,7 +1,7 @@
 ---
 description: Convenções para models ActiveRecord (scopes e consultas)
 globs: app/models/**/*.rb
-alwaysApply: false
+alwaysApply: true
 ---
 
 # Models — scopes e valores de filtro

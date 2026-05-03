@@ -1,7 +1,7 @@
 ---
 description: OpenAPI — texto voltado ao consumidor, sem detalhes de implementação
 globs: docs/**/*.{yml,yaml}
-alwaysApply: false
+alwaysApply: true
 ---
 
 # Documentação OpenAPI (texto)

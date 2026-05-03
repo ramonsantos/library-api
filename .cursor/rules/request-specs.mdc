@@ -1,7 +1,7 @@
 ---
 description: Padrões para specs de request (RSpec) — asserts de mudança no banco
 globs: spec/requests/**/*_spec.rb
-alwaysApply: false
+alwaysApply: true
 ---
 
 # Specs de request — atualização e estado persistido
