@@ -36,14 +36,9 @@ class V1::Admin::CategoriesController < ApplicationController
   private
 
   def categories_for_index
-    Category.by_name_prefix_filter(sanitize_like_prefix_pattern(permitted_category_name_raw)).ordered_by_name
-  end
-
-  def permitted_category_name_raw
-    slice = params.permit(:sort, page: %i[offset limit], filter: [:name])[:filter]
-    return nil if slice.blank?
-
-    slice[:name]
+    Category
+      .by_name_prefix_filter(sanitize_like_prefix_pattern(permitted_category_name_raw))
+      .order(name: name_sort_direction)
   end
 
   def render_paginated_list(collection_scope, serializer_class, serializer_options = {})
@@ -105,14 +100,39 @@ class V1::Admin::CategoriesController < ApplicationController
     end
   end
 
+  def list_permitted_query_params
+    params.permit(:sort, page: %i[offset limit], filter: [:name])
+  end
+
+  def permitted_category_name_raw
+    slice = list_permitted_query_params[:filter]
+    return nil if slice.blank?
+
+    slice[:name]
+  end
+
+  def name_sort_direction
+    token = permitted_sort_token
+    return :asc if token.blank?
+
+    return :desc if token.casecmp('-name').zero?
+
+    return :asc if token.casecmp('name').zero?
+
+    :asc
+  end
+
+  def permitted_sort_token
+    raw = list_permitted_query_params[:sort]
+    raw.to_s.strip.split(',').first&.strip
+  end
+
   def sanitize_like_prefix_pattern(raw)
     stripped = raw.to_s.strip
     return nil if stripped.blank?
 
     ActiveRecord::Base.sanitize_sql_like(stripped)
   end
-
-  #
 
   def category
     @category ||= fetch_category

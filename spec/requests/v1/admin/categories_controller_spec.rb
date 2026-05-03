@@ -165,7 +165,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
         end
       end
 
-      context 'when filtering params' do
+      context 'with filtering params' do
         let(:params) { { filter: { name: 'hist' } } }
 
         let(:expected_body) do
@@ -189,6 +189,66 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
         end
       end
 
+      context 'with sorting params' do
+        let(:params) { { sort: sort_param } }
+
+        context 'when descending by name' do
+          let(:sort_param) { '-name' }
+
+          let(:expected_body) do
+            {
+              data: [
+                { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } },
+                { id: english_category.id, type: 'category', attributes: { name: 'Lingua Inglesa', code: 'lingua_inglesa' } },
+                { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } },
+                { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } },
+                { id: geography_category.id, type: 'category', attributes: { name: 'Geografia', code: 'geografia' } }
+              ],
+              metadata: { total_count: 5, total_pages: 1, current_page_items: 5 },
+              links: {
+                first: { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=20' },
+                last: { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=20' },
+                next: nil,
+                prev: nil
+              }
+            }
+          end
+
+          it 'returns categories ordered by name descending with metadata and links' do
+            expect(response).to have_http_status(:ok)
+            expect(parsed_response).to eq(expected_body)
+          end
+        end
+
+        context 'when ascending by name' do
+          let(:sort_param) { 'name' }
+
+          let(:expected_body) do
+            {
+              data: [
+                { id: geography_category.id, type: 'category', attributes: { name: 'Geografia', code: 'geografia' } },
+                { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } },
+                { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } },
+                { id: english_category.id, type: 'category', attributes: { name: 'Lingua Inglesa', code: 'lingua_inglesa' } },
+                { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } }
+              ],
+              metadata: { total_count: 5, total_pages: 1, current_page_items: 5 },
+              links: {
+                first: { href: '/admin/categories?sort=name&page[offset]=1&page[limit]=20' },
+                last: { href: '/admin/categories?sort=name&page[offset]=1&page[limit]=20' },
+                next: nil,
+                prev: nil
+              }
+            }
+          end
+
+          it 'returns categories ordered by name ascending with metadata and links' do
+            expect(response).to have_http_status(:ok)
+            expect(parsed_response).to eq(expected_body)
+          end
+        end
+      end
+
       context 'with pagination and filtering params' do
         let(:params) { { page: { offset: 2, limit: 2 }, filter: { name: 'ling' } } }
 
@@ -208,6 +268,81 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
         end
 
         it 'returns the second page of filtered categories with metadata and links' do
+          expect(response).to have_http_status(:ok)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
+      context 'with pagination and sorting params' do
+        let(:params) { { page: { offset: 2, limit: 2 }, sort: '-name' } }
+
+        let(:expected_body) do
+          {
+            data: [
+              { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } },
+              { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } }
+            ],
+            metadata: { total_count: 5, total_pages: 3, current_page_items: 2 },
+            links: {
+              first: { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=2' },
+              last: { href: '/admin/categories?sort=-name&page[offset]=3&page[limit]=2' },
+              next: { href: '/admin/categories?sort=-name&page[offset]=3&page[limit]=2' },
+              prev: { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=2' }
+            }
+          }
+        end
+
+        it 'returns the second page using name descending with metadata and links' do
+          expect(response).to have_http_status(:ok)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
+      context 'with filtering and sorting params' do
+        let(:params) { { filter: { name: 'ling' }, sort: '-name' } }
+
+        let(:expected_body) do
+          {
+            data: [
+              { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } },
+              { id: english_category.id, type: 'category', attributes: { name: 'Lingua Inglesa', code: 'lingua_inglesa' } },
+              { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } }
+            ],
+            metadata: { total_count: 3, total_pages: 1, current_page_items: 3 },
+            links: {
+              first: { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=20' },
+              last: { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=20' },
+              next: nil,
+              prev: nil
+            }
+          }
+        end
+
+        it 'returns filtered categories ordered by name descending with metadata and links' do
+          expect(response).to have_http_status(:ok)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
+      context 'with pagination, filtering and sorting params' do
+        let(:params) { { filter: { name: 'ling' }, page: { offset: 2, limit: 2 }, sort: '-name' } }
+
+        let(:expected_body) do
+          {
+            data: [
+              { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } }
+            ],
+            metadata: { total_count: 3, total_pages: 2, current_page_items: 1 },
+            links: {
+              first: { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=2' },
+              last: { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=2&page[limit]=2' },
+              next: nil,
+              prev: { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=2' }
+            }
+          }
+        end
+
+        it 'returns the second page of filtered results using name descending with metadata and links' do
           expect(response).to have_http_status(:ok)
           expect(parsed_response).to eq(expected_body)
         end

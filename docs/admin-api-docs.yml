@@ -19,8 +19,9 @@ paths:
         - categories
       summary: Lista categorias
       description: |
-        Lista categorias em ordem alfabética por nome. Paginação via `page[offset]` (página, a partir de 1)
-        e `page[limit]` (padrão 20, máximo 50), com metadados e links na raiz da resposta.
+        Lista categorias com paginação via `page[offset]` (página, a partir de 1) e `page[limit]` (padrão 20,
+        máximo 50), metadados e links na raiz da resposta. Ordenação opcional por nome (`sort`): `name` ascendente
+        (A–Z) ou `-name` descendente (Z–A); sem `sort`, aplica-se ordem ascendente por nome.
         Opcionalmente filtra por nome (`filter[name]`): comparação pelo **início** do nome (prefixo),
         incluindo o caso do nome completo. Requer cabeçalho `X-Version: v1`.
       operationId: listAdminCategories
@@ -29,6 +30,7 @@ paths:
         - $ref: '#/components/parameters/AdminCategoryPageOffset'
         - $ref: '#/components/parameters/AdminCategoryPageLimit'
         - $ref: '#/components/parameters/AdminCategoryFilterName'
+        - $ref: '#/components/parameters/AdminCategorySort'
       responses:
         '200':
           description: Lista paginada de categorias
@@ -345,6 +347,20 @@ components:
       schema:
         type: string
         example: Hist
+
+    AdminCategorySort:
+      in: query
+      name: sort
+      required: false
+      description: |
+        Ordenação pelo atributo `name`. `name` = ascendente (A–Z); `-name` = descendente (Z–A).
+        Valores não reconhecidos são tratados como ascendente por nome.
+      schema:
+        type: string
+        enum:
+          - name
+          - '-name'
+        example: name
 
   schemas:
     CreateCategoryRequest:
