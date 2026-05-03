@@ -23,8 +23,37 @@ alwaysApply: true
 
 - Rails way e service object quando fizer sentido.
 - Antes de criar algo novo, buscar padrão existente.
-- Endpoins devem seguir e especificação **JSON API**.
+- Endpoints devem seguir a especificação **JSON API**.
 - Todos os endpoints devem ser documentados no formato OpenAPI.
+
+## Listagem de recursos (paginação, filtragem, ordenação)
+
+### Paginação
+
+- Query params aninhados: `page[offset]` (número da página, **a partir de 1**) e `page[limit]` (itens por página).
+- **Limite padrão:** 20. **Limite máximo permitido:** 50.
+- Implementação com a gem **Pagy** (`pagy`), alinhada a esses parâmetros (ex.: `page_key` / `limit_key` aninhados em `page`, `max_limit`, `jsonapi: true` no Pagy quando fizer sentido).
+- Corpo da resposta na **raiz** do JSON (além de `data` no formato JSON:API dos recursos):
+  - **`data`:** coleção ou recurso serializado no padrão JSON:API.
+  - **`metadata`:** objeto com, no mínimo:
+    - **`total_count`:** total de itens que atendem ao filtro (todas as páginas).
+    - **`total_pages`:** total de páginas.
+    - **`current_page_items`:** quantidade de itens retornados na página atual.
+  - **`links`:** objeto com as chaves **`first`**, **`last`**, **`next`**, **`prev`**. Todas devem existir sempre; o valor é **`null`** quando não se aplica ou não há URL, ou um objeto **`{ "href": "<caminho>?<query>" }`** (URL relativa à API, incluindo query string) quando houver link. As URLs de paginação devem preservar os query params de filtro e ordenação vigentes no request (ex.: `filter[...]`, `sort`), trocando apenas o bloco `page[offset]` / `page[limit]` conforme o caso.
+
+### Filtragem
+
+- Filtros em query params no padrão **`filter[nome_do_campo]`** (ex.: `filter[name]`).
+- Se o valor do filtro estiver **em branco** (após normalização que o endpoint definir, ex. `strip`), **não** aplicar esse critério na busca — ignorar o filtro.
+- Todos os filtros são **opcionais**, salvo se um prompt de tarefa exigir um filtro obrigatório para aquele endpoint.
+- **Não** implementar filtros nos endpoints de listagem **por padrão**; só adicionar quando um prompt de tarefa pedir explicitamente para aquele endpoint.
+
+### Ordenação
+
+- **Não** implementar ordenação dinâmica (`sort`) nos endpoints de listagem **por padrão**; só adicionar quando um prompt de tarefa pedir explicitamente para aquele endpoint.
+- Quando existir ordenação por `sort`:
+  - Query param **`sort`**, com um ou vários campos separados por **`,`** (ex.: `?sort=name,code`). A prioridade é da esquerda para a direita.
+  - Padrão de cada campo: **ascendente**; prefixo **`-`** no nome do campo indica **descendente** (ex.: `?sort=name,-code`).
 
 ## Estilo de código
 

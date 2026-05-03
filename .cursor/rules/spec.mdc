@@ -54,3 +54,11 @@ context 'when type error' do
   end
 end
 ```
+
+## Um `it` por `context` e parametrização com `let`
+
+- Dentro de um mesmo `context`, manter **apenas um** bloco `it`. Se houver vários cenários, extrair cada um para um `context` irmão (ou aninhado) com a sue único `it`.
+- Para variar entrada e expectativa entre exemplos, usar **`let`** em vez de valores literais repetidos no `expect`:
+  - **`let(:filter_term)`** (ou nome equivalente ao parâmetro do escopo/método) para o termo de filtro ou argumento sob teste.
+  - **`let(:expected_body)`**, **`let(:expected_result)`** ou nome explícito para o valor esperado no `eq`, `contain_exactly`, `match` e etc.
+- O `expect` deve referenciar esses `let`s (`filter_term`, resultado esperado), mantendo o exemplo legível e alinhado ao padrão de composição por contexto.

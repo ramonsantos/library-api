@@ -1,0 +1,18 @@
+---
+description: Convenções para models ActiveRecord (scopes e consultas)
+globs: app/models/**/*.rb
+alwaysApply: false
+---
+
+# Models — scopes e valores de filtro
+
+## Entrada em scopes de filtro
+
+- Scopes e métodos de consulta que montam fragmentos SQL dinâmicos (ex.: `ILIKE`, `LIKE`) devem receber valores **já preparados para uso em SQL** no limite da responsabilidade do model — em geral **já sanitizados** com `ActiveRecord::Base.sanitize_sql_like` (ou equivalente) quando o padrão for prefixo/sufixo/curinga controlado pelo cliente.
+- **Não** chamar `sanitize_sql_like` dentro do model para inputs vindos de request: essa etapa fica no **controller** (ou em um **concern** reutilizável incluído no controller), antes de invocar o scope.
+- Normalização leve (ex.: tratar `nil` como “sem filtro” com `blank?` e retornar `all`) pode permanecer no scope por segurança defensiva; a regra principal é: **o model não duplica a política de sanitização de entrada HTTP**.
+
+## Motivação
+
+- Mantém o model focado em composição de consultas e regras de domínio.
+- Centraliza a política de “o que veio da API” numa camada HTTP explícita, reutilizável entre listagens.
