@@ -1,0 +1,27 @@
+---
+description: OpenAPI — texto voltado ao consumidor, sem detalhes de implementação
+globs: docs/**/*.{yml,yaml}
+alwaysApply: false
+---
+
+# Documentação OpenAPI (texto)
+
+O leitor é **consumidor da API** (integrador, produto, QA). Descrições, `summary` e textos em exemplos devem descrever **contrato e comportamento observável**, não como o servidor foi implementado.
+
+## Evitar
+
+- Frameworks e libs de servidor (ex.: Active Record, validações `:taken`, callbacks, camadas internas).
+- Detalhes de persistência (ex.: “violação de unicidade no banco”, índices, transações) salvo quando forem **garantia documentada** relevante ao cliente (raro).
+- Nomes internos de código ou de schemas Ruby/OpenAPI usados só no time (ex.: “segue `JsonApiErrorsResponse`”) — o contrato já está nos `$ref` e schemas; no texto use linguagem natural ou “formato de erros desta especificação”.
+- Comportamento interno difícil de prometer como contrato (ex.: “demais erros no mesmo request são omitidos”) — prefira o que o cliente pode contar: códigos HTTP, forma do corpo, exemplos.
+- Detalhes de protocolo que não mudam o uso da API (ex.: case-insensitivity de cabeçalhos HTTP), salvo se forem requisito explícito da API.
+
+## Preferir
+
+- O que enviar, o que receber, códigos de status e significado em linguagem de negócio.
+- Códigos estáveis expostos na API (`code`, `title`, `pointer`) quando forem parte do contrato público.
+- Exemplos alinhados ao que a API realmente devolve, sem narrar **por que** o servidor decidiu assim por dentro.
+
+## Idioma
+
+- Alinhado às regras do projeto: textos da documentação em **português** quando o restante do doc estiver em português.

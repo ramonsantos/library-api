@@ -1,0 +1,35 @@
+---
+description: Padrões para specs de request (RSpec) — asserts de mudança no banco
+globs: spec/requests/**/*_spec.rb
+alwaysApply: false
+---
+
+# Specs de request — atualização e estado persistido
+
+## Sucesso em PATCH/PUT: preferir `change` no banco
+
+Para garantir que o request **alterou dados persistidos** (sem depender só do JSON de resposta), pode-se usar o matcher `change` com um **proc** que relê o registro no banco (ex.: `pick` em um escopo `where(id: ...)`).
+
+- Extrair valores **antes** e **depois** em `let`s nomeados (`initial_values`, `updated_values`) alinhados ao payload e à fábrica.
+- O proc deve fechar sobre o identificador estável do recurso (`category.id`, etc.).
+
+```ruby
+let(:initial_values) { ['Geografia', 'geografia'] }
+let(:updated_values) { ['História do Brasil', 'historia_brasil'] }
+
+let(:fetch_attributes_proc) do
+  proc { Category.where(id: category_id).pick(:name, :code) }
+end
+
+it 'updates the category' do
+  expect { request }.to change(fetch_attributes_proc, :call).from(initial_values).to(updated_values)
+
+  expect(response).to have_http_status(:ok)
+  expect(parsed_response).to eq(expected_body)
+end
+```
+
+## Observações
+
+- **`expect { request }`**: o subject do exemplo deve ser o disparo HTTP (ou equivalente) dentro do bloco do `change`.
+- **`change(receiver, :call)`**: o `receiver` é o `Proc`; antes e depois do bloco o RSpec chama `.call` e compara com `from` / `to`.

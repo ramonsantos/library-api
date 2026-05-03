@@ -13,4 +13,3 @@ vendor/
 .gitattributes
 .gitignore
 .rspec
-.rubocop.yml

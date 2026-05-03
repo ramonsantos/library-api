@@ -1,0 +1,43 @@
+---
+description: Padrão de lookup com memoização em controllers Rails (sem before_action para find)
+globs: app/controllers/**/*.rb
+alwaysApply: true
+---
+
+# Controllers — carregar recurso por id
+
+Para ações que dependem de `params[:id]` (show, update, destroy, etc.), **não** usar `before_action` só para atribuir `@model`. Preferir um **reader memoizado** e um método que executa a busca.
+
+## Padrão
+
+- Reader com nome do recurso (singular), memoizando em `@recurso`.
+- Método `fetch_<recurso>` com `Model.find(params[:id])` (ou escopo equivalente).
+- Ações chamam o reader (`book.update!`, `book.destroy!`, etc.); o primeiro uso dispara o `find` uma vez por request.
+
+```ruby
+def update
+  book.update!(book_params)
+
+  render(json: BookSerializer.new(book))
+end
+
+private
+
+def book
+  @book ||= fetch_book
+end
+
+def fetch_book
+  Book.find(params[:id])
+end
+```
+
+## Motivação
+
+- Evita callback implícito; o fluxo de dados fica explícito nas ações.
+- Uma única busca por request quando o recurso é usado várias vezes.
+- `ActiveRecord::RecordNotFound` continua sendo levantado em `find` quando o id não existe.
+
+## O que evitar neste padrão
+
+- `before_action :set_book` apenas para `@book = Book.find(params[:id])` — substituir pelo par reader + `fetch_*` acima.

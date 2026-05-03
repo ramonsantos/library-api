@@ -22,13 +22,16 @@ alwaysApply: true
 ## Arquitetura
 
 - Rails way e service object quando fizer sentido.
-- Antes de criar algo novo, **buscar padrão existente**.
+- Antes de criar algo novo, buscar padrão existente.
+- Endpoins devem seguir e especificação **JSON API**.
+- Todos os endpoints devem ser documentados no formato OpenAPI.
 
 ## Estilo de código
 
 - Ruby idiomático + convenções Rails.
 - **RuboCop:** seguir `.rubocop.yml`.
 - **Escopo de mudança:** alterar só o necessário para a tarefa; não refatorar ou reformatar arquivos não relacionados.
+- Escreva testes completos para toda a lógica e funcionalidade importantes.
 
 ## Testes (resumo)
 
