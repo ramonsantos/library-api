@@ -36,6 +36,17 @@ class ApiErrorSerializer
     ]
   end
 
+  def record_not_found
+    [
+      {
+        title: 'Resource not found',
+        detail: "The #{error.model} with the given id was not found",
+        code: :resource_not_found,
+        source: {}
+      }
+    ]
+  end
+
   def record_invalid
     record.errors.errors.map! do |error|
       {
@@ -45,6 +56,17 @@ class ApiErrorSerializer
         source: { pointer: build_source_pointer(error.attribute) }
       }
     end
+  end
+
+  def record_invalid_duplicates_only
+    [
+      {
+        title: 'Resource already exists',
+        detail: "This #{record.class} already exists",
+        code: :resource_already_exists,
+        source: {}
+      }
+    ]
   end
 
   def build_detail(record, error, type = nil)

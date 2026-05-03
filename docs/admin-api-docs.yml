@@ -20,7 +20,7 @@ paths:
       summary: Cria uma nova categoria de livro
       description: |
         Cria uma categoria. O corpo segue o formato JSON:API (`data` com `type` e `attributes`).
-        É necessário o cabeçalho `X-Version: v1` (o valor é case-insensitive em HTTP).
+        É necessário o cabeçalho `X-Version: v1`.
       operationId: createAdminCategory
       parameters:
         - $ref: '#/components/parameters/XVersion'
@@ -74,28 +74,23 @@ paths:
                         source:
                           pointer: /data
         '409':
-          description: Conflito — recurso já existe (ex. `code` duplicado)
+          description: |
+            Conflito — já existe categoria com o mesmo `code` e/ou o mesmo `name` informados.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
               examples:
                 duplicateCode:
+                  summary: Recurso duplicado — mensagem genérica
                   value:
                     errors:
                       - title: Resource already exists
                         detail: This Category already exists
                         code: resource_already_exists
                         source: {}
-        '422':
-          description: Entidade não processável — erros de validação
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JsonApiErrorsResponse'
-              examples:
-                validationErrors:
-                  summary: Nome em branco e código já em uso
+                validationUniqueness:
+                  summary: Código duplicado — erro com `pointer` no atributo
                   value:
                     errors:
                       - title: Resource already exists
@@ -103,11 +98,149 @@ paths:
                         code: resource_already_exists
                         source:
                           pointer: /data/attributes/code
+        '422':
+          description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                onlyPresenceErrors:
+                  summary: Atributos obrigatórios em branco
+                  value:
+                    errors:
                       - title: Attribute is required
                         detail: The attribute 'name' can't be blank
                         code: attribute_blank
                         source:
                           pointer: /data/attributes/name
+                      - title: Attribute is required
+                        detail: The attribute 'code' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/code
+
+  /admin/categories/{id}:
+    parameters:
+      - $ref: '#/components/parameters/CategoryId'
+
+    patch:
+      tags:
+        - categories
+      summary: Atualiza uma categoria
+      description: |
+        Atualiza `name` e/ou `code` de uma categoria existente. O corpo segue JSON:API (`data.attributes`).
+        Requer cabeçalho `X-Version: v1`.
+      operationId: updateAdminCategory
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+        - $ref: '#/components/parameters/AcceptJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCategoryRequest'
+            examples:
+              default:
+                summary: Atualizar categoria
+                value:
+                  data:
+                    type: category
+                    id: 550e8400-e29b-41d4-a716-446655440000
+                    attributes:
+                      name: História do Brasil
+                      code: historia_brasil
+      responses:
+        '200':
+          description: Categoria atualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          description: Requisição inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+        '404':
+          description: Categoria não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                notFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Category with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '409':
+          description: |
+            Conflito — `code` ou `name` já estão em uso por outra categoria.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                duplicateAttributes:
+                  summary: Código e nome já existem em outra categoria
+                  value:
+                    errors:
+                      - title: Resource already exists
+                        detail: The Category already exists
+                        code: resource_already_exists
+                        source: {}
+
+        '422':
+          description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                blankName:
+                  summary: Nome em branco
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'name' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/name
+
+    delete:
+      tags:
+        - categories
+      summary: Remove uma categoria
+      description: |
+        Remove a categoria pelo identificador. Resposta vazia com status 204.
+        Requer cabeçalho `X-Version: v1`.
+      operationId: destroyAdminCategory
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/AcceptJson'
+      responses:
+        '204':
+          description: Categoria removida (sem corpo)
+        '404':
+          description: Categoria não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                notFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Category with the given id was not found
+                        code: resource_not_found
+                        source: {}
 
 components:
   parameters:
@@ -141,6 +274,15 @@ components:
         enum:
           - application/json
       example: application/json
+
+    CategoryId:
+      in: path
+      name: id
+      required: true
+      description: Identificador UUID da categoria
+      schema:
+        type: string
+        format: uuid
 
   schemas:
     CreateCategoryRequest:
@@ -200,6 +342,37 @@ components:
                 code:
                   type: string
 
+    CategoryResponse:
+      $ref: '#/components/schemas/CategoryCreatedResponse'
+
+    UpdateCategoryRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            id:
+              type: string
+              example: '550e8400-e29b-41d4-a716-446655440000'
+            type:
+              type: string
+              example: category
+            attributes:
+              type: object
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                  example: História do Brasil
+                code:
+                  type: string
+                  example: historia_brasil
+
     JsonApiErrorItem:
       type: object
       required:
@@ -222,8 +395,7 @@ components:
           properties:
             pointer:
               type: string
-              example: /data/attributes/name
-          additionalProperties: true
+              example: /data
 
     JsonApiErrorsResponse:
       type: object
