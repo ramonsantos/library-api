@@ -5,7 +5,7 @@ Rails.application.routes.draw do
 
   api_version(module: 'V1', header: { name: 'X-Version', value: 'v1' }) do
     namespace :admin do
-      resources :categories, only: [:create, :destroy, :update]
+      resources :categories, only: [:create, :destroy, :index, :update]
     end
   end
 end

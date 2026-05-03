@@ -5,6 +5,216 @@ require 'rails_helper'
 RSpec.describe V1::Admin::CategoriesController, type: :request do
   let(:headers) { v1_base_headers }
 
+  describe 'GET /admin/categories' do
+    subject(:request) { get(admin_categories_path, headers: headers, params: params) }
+
+    let(:params) { {} }
+
+    let(:expected_body) do
+      {
+        data: expected_data,
+        metadata: {
+          total_count: expected_total_count,
+          total_pages: expected_total_pages,
+          current_page_items: expected_current_page_items
+        },
+        links: {
+          first: expected_link_first,
+          last: expected_link_last,
+          next: expected_link_next,
+          prev: expected_link_prev
+        }
+      }
+    end
+
+    context 'when there are no categories' do
+      let(:expected_data) { [] }
+      let(:expected_total_count) { 0 }
+      let(:expected_total_pages) { 1 }
+      let(:expected_current_page_items) { 0 }
+      let(:expected_link_first) { { href: '/admin/categories?page[offset]=1&page[limit]=20' } }
+      let(:expected_link_last) { { href: '/admin/categories?page[offset]=1&page[limit]=20' } }
+      let(:expected_link_next) { nil }
+      let(:expected_link_prev) { nil }
+
+      before { subject }
+
+      it 'returns an empty list with metadata and links' do
+        expect(response).to have_http_status(:ok)
+        expect(parsed_response).to eq(expected_body)
+      end
+    end
+
+    context 'when there are categories' do
+      let(:history_category) { create(:category) }
+      let(:english_category) { create(:english_category) }
+      let(:spanish_category) { create(:spanish_category) }
+      let(:russian_category) { create(:russian_category) }
+      let(:geography_category) { create(:geography_category) }
+
+      before do
+        history_category
+        english_category
+        spanish_category
+        russian_category
+        geography_category
+
+        subject
+      end
+
+      context 'without params' do
+        let(:expected_body) do
+          {
+            data: [
+              { id: geography_category.id, type: 'category', attributes: { name: 'Geografia', code: 'geografia' } },
+              { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } },
+              { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } },
+              { id: english_category.id, type: 'category', attributes: { name: 'Lingua Inglesa', code: 'lingua_inglesa' } },
+              { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } }
+            ],
+            metadata: { total_count: 5, total_pages: 1, current_page_items: 5 },
+            links: {
+              first: { href: '/admin/categories?page[offset]=1&page[limit]=20' },
+              last: { href: '/admin/categories?page[offset]=1&page[limit]=20' },
+              next: nil,
+              prev: nil
+            }
+          }
+        end
+
+        it 'returns the categories with metadata and links' do
+          expect(response).to have_http_status(:ok)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
+      context 'with pagination params' do
+        let(:params) { { page: { offset: page_offset, limit: 3 } } }
+
+        context 'when first page' do
+          let(:page_offset) { 1 }
+
+          let(:expected_body) do
+            {
+              data: [
+                { id: geography_category.id, type: 'category', attributes: { name: 'Geografia', code: 'geografia' } },
+                { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } },
+                { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } }
+              ],
+              metadata: { total_count: 5, total_pages: 2, current_page_items: 3 },
+              links: {
+                first: { href: '/admin/categories?page[offset]=1&page[limit]=3' },
+                last: { href: '/admin/categories?page[offset]=2&page[limit]=3' },
+                next: { href: '/admin/categories?page[offset]=2&page[limit]=3' },
+                prev: nil
+              }
+            }
+          end
+
+          it 'returns the categories with metadata and links' do
+            expect(response).to have_http_status(:ok)
+            expect(parsed_response).to eq(expected_body)
+          end
+        end
+
+        context 'when last page' do
+          let(:page_offset) { 2 }
+
+          let(:expected_body) do
+            {
+              data: [
+                { id: english_category.id, type: 'category', attributes: { name: 'Lingua Inglesa', code: 'lingua_inglesa' } },
+                { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } }
+              ],
+              metadata: { total_count: 5, total_pages: 2, current_page_items: 2 },
+              links: {
+                first: { href: '/admin/categories?page[offset]=1&page[limit]=3' },
+                last: { href: '/admin/categories?page[offset]=2&page[limit]=3' },
+                next: nil,
+                prev: { href: '/admin/categories?page[offset]=1&page[limit]=3' }
+              }
+            }
+          end
+
+          it 'returns the remaining categories with metadata and links' do
+            expect(response).to have_http_status(:ok)
+            expect(parsed_response).to eq(expected_body)
+          end
+        end
+
+        context 'when blank page' do
+          let(:page_offset) { 3 }
+
+          let(:expected_body) do
+            {
+              data: [],
+              metadata: { total_count: 5, total_pages: 2, current_page_items: 0 },
+              links: {
+                first: { href: '/admin/categories?page[offset]=1&page[limit]=3' },
+                last: { href: '/admin/categories?page[offset]=2&page[limit]=3' },
+                next: nil,
+                prev: { href: '/admin/categories?page[offset]=2&page[limit]=3' }
+              }
+            }
+          end
+
+          it 'returns an empty data array and pagination metadata for an out-of-range page' do
+            expect(response).to have_http_status(:ok)
+            expect(parsed_response).to eq(expected_body)
+          end
+        end
+      end
+
+      context 'when filtering params' do
+        let(:params) { { filter: { name: 'hist' } } }
+
+        let(:expected_body) do
+          {
+            data: [
+              { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } }
+            ],
+            metadata: { total_count: 1, total_pages: 1, current_page_items: 1 },
+            links: {
+              first: { href: '/admin/categories?filter[name]=hist&page[offset]=1&page[limit]=20' },
+              last: { href: '/admin/categories?filter[name]=hist&page[offset]=1&page[limit]=20' },
+              next: nil,
+              prev: nil
+            }
+          }
+        end
+
+        it 'returns only categories matching the name prefix with metadata and links' do
+          expect(response).to have_http_status(:ok)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
+      context 'with pagination and filtering params' do
+        let(:params) { { page: { offset: 2, limit: 2 }, filter: { name: 'ling' } } }
+
+        let(:expected_body) do
+          {
+            data: [
+              { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } }
+            ],
+            metadata: { total_count: 3, total_pages: 2, current_page_items: 1 },
+            links: {
+              first: { href: '/admin/categories?filter[name]=ling&page[offset]=1&page[limit]=2' },
+              last: { href: '/admin/categories?filter[name]=ling&page[offset]=2&page[limit]=2' },
+              next: nil,
+              prev: { href: '/admin/categories?filter[name]=ling&page[offset]=1&page[limit]=2' }
+            }
+          }
+        end
+
+        it 'returns the second page of filtered categories with metadata and links' do
+          expect(response).to have_http_status(:ok)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+    end
+  end
+
   describe 'POST /admin/categories' do
     subject(:request) { post(admin_categories_path, headers: headers, params: params.to_json) }
 
@@ -265,7 +475,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
     subject(:request) { delete(admin_category_path(category_id), headers: headers) }
 
     context 'when success' do
-      let!(:category) { create(:category, name: 'Geografia', code: 'geografia') }
+      let!(:category) { create(:geography_category) }
       let(:category_id) { category.id }
 
       it 'removes the category' do

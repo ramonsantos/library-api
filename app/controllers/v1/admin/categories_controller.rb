@@ -1,6 +1,13 @@
 # frozen_string_literal: true
 
 class V1::Admin::CategoriesController < ApplicationController
+  include Pagy::Method
+
+  # GET /admin/categories
+  def index
+    render_paginated_list(categories_for_index, Admin::CategorySerializer)
+  end
+
   # POST /admin/categories
   def create
     category = Category.create!(category_params)
@@ -27,6 +34,85 @@ class V1::Admin::CategoriesController < ApplicationController
   end
 
   private
+
+  def categories_for_index
+    Category.by_name_prefix_filter(sanitize_like_prefix_pattern(permitted_category_name_raw)).ordered_by_name
+  end
+
+  def permitted_category_name_raw
+    slice = params.permit(:sort, page: %i[offset limit], filter: [:name])[:filter]
+    return nil if slice.blank?
+
+    slice[:name]
+  end
+
+  def render_paginated_list(collection_scope, serializer_class, serializer_options = {})
+    pagination, records = pagy(:offset, collection_scope, **pagy_list_options)
+    document = serializer_class.new(records, { is_collection: true }.merge(serializer_options)).serializable_hash
+
+    render(
+      json: document.merge(
+        metadata: list_pagination_metadata(pagination),
+        links: list_pagination_links(pagination)
+      )
+    )
+  end
+
+  def pagy_list_options
+    {
+      jsonapi: true,
+      page_key: 'offset',
+      limit_key: 'limit',
+      limit: Pagy::OPTIONS[:limit],
+      max_limit: Pagy::OPTIONS[:max_limit]
+    }
+  end
+
+  def list_pagination_metadata(pagy)
+    {
+      total_count: pagy.count,
+      total_pages: pagy.pages,
+      current_page_items: pagy.in
+    }
+  end
+
+  def list_pagination_links(pagy)
+    limit = pagy.limit
+
+    {
+      first: pagination_link_href(build_list_collection_url(1, limit)),
+      last: pagination_link_href(build_list_collection_url(pagy.last, limit)),
+      next: pagination_link_href(pagy.next ? build_list_collection_url(pagy.next, limit) : nil),
+      prev: pagination_link_href(pagy.previous ? build_list_collection_url(pagy.previous, limit) : nil)
+    }
+  end
+
+  def pagination_link_href(href)
+    href.present? ? { href: href } : nil
+  end
+
+  def build_list_collection_url(page_offset, limit)
+    query = list_base_query_params
+    page_hash = (query['page'] || {}).stringify_keys.merge('offset' => page_offset, 'limit' => limit)
+    query['page'] = page_hash
+
+    "#{request.path}?#{CGI.unescape(Rack::Utils.build_nested_query(query))}"
+  end
+
+  def list_base_query_params
+    request.query_parameters.deep_dup.tap do |query_params|
+      query_params.delete('page')
+    end
+  end
+
+  def sanitize_like_prefix_pattern(raw)
+    stripped = raw.to_s.strip
+    return nil if stripped.blank?
+
+    ActiveRecord::Base.sanitize_sql_like(stripped)
+  end
+
+  #
 
   def category
     @category ||= fetch_category

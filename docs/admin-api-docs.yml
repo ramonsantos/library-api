@@ -14,6 +14,49 @@ servers:
 
 paths:
   /admin/categories:
+    get:
+      tags:
+        - categories
+      summary: Lista categorias
+      description: |
+        Lista categorias em ordem alfabética por nome. Paginação via `page[offset]` (página, a partir de 1)
+        e `page[limit]` (padrão 20, máximo 50), com metadados e links na raiz da resposta.
+        Opcionalmente filtra por nome (`filter[name]`): comparação pelo **início** do nome (prefixo),
+        incluindo o caso do nome completo. Requer cabeçalho `X-Version: v1`.
+      operationId: listAdminCategories
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/AdminCategoryPageOffset'
+        - $ref: '#/components/parameters/AdminCategoryPageLimit'
+        - $ref: '#/components/parameters/AdminCategoryFilterName'
+      responses:
+        '200':
+          description: Lista paginada de categorias
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListResponse'
+              examples:
+                default:
+                  summary: Primeira página
+                  value:
+                    data:
+                      - id: 550e8400-e29b-41d4-a716-446655440000
+                        type: category
+                        attributes:
+                          name: História
+                          code: historia
+                    metadata:
+                      total_count: 1
+                      total_pages: 1
+                      current_page_items: 1
+                    links:
+                      first:
+                        href: /admin/categories?page%5Boffset%5D=1&page%5Blimit%5D=20
+                      last:
+                        href: /admin/categories?page%5Boffset%5D=1&page%5Blimit%5D=20
+                      next: null
+                      prev: null
     post:
       tags:
         - categories
@@ -25,7 +68,6 @@ paths:
       parameters:
         - $ref: '#/components/parameters/XVersion'
         - $ref: '#/components/parameters/ContentTypeJson'
-        - $ref: '#/components/parameters/AcceptJson'
       requestBody:
         required: true
         content:
@@ -135,7 +177,6 @@ paths:
       parameters:
         - $ref: '#/components/parameters/XVersion'
         - $ref: '#/components/parameters/ContentTypeJson'
-        - $ref: '#/components/parameters/AcceptJson'
       requestBody:
         required: true
         content:
@@ -223,7 +264,6 @@ paths:
       operationId: destroyAdminCategory
       parameters:
         - $ref: '#/components/parameters/XVersion'
-        - $ref: '#/components/parameters/AcceptJson'
       responses:
         '204':
           description: Categoria removida (sem corpo)
@@ -265,16 +305,6 @@ components:
           - application/json
       example: application/json
 
-    AcceptJson:
-      in: header
-      name: Accept
-      required: false
-      schema:
-        type: string
-        enum:
-          - application/json
-      example: application/json
-
     CategoryId:
       in: path
       name: id
@@ -283,6 +313,38 @@ components:
       schema:
         type: string
         format: uuid
+
+    AdminCategoryPageOffset:
+      in: query
+      name: page[offset]
+      required: false
+      description: Número da página (a partir de 1).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    AdminCategoryPageLimit:
+      in: query
+      name: page[limit]
+      required: false
+      description: Itens por página (padrão 20, máximo 50).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+
+    AdminCategoryFilterName:
+      in: query
+      name: filter[name]
+      required: false
+      description: |
+        Texto para restringir resultados por nome. A comparação usa o início do nome da categoria
+        (o texto pode ser um prefixo ou o nome inteiro).
+      schema:
+        type: string
+        example: Hist
 
   schemas:
     CreateCategoryRequest:
@@ -344,6 +406,90 @@ components:
 
     CategoryResponse:
       $ref: '#/components/schemas/CategoryCreatedResponse'
+
+    CategoryListResponse:
+      type: object
+      required:
+        - data
+        - metadata
+        - links
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - type
+              - attributes
+            properties:
+              id:
+                type: string
+                format: uuid
+              type:
+                type: string
+                example: category
+              attributes:
+                type: object
+                required:
+                  - name
+                  - code
+                properties:
+                  name:
+                    type: string
+                  code:
+                    type: string
+        metadata:
+          $ref: '#/components/schemas/CategoryListMetadata'
+        links:
+          $ref: '#/components/schemas/CategoryListPaginationLinks'
+
+    CategoryListMetadata:
+      type: object
+      required:
+        - total_count
+        - total_pages
+        - current_page_items
+      properties:
+        total_count:
+          type: integer
+          minimum: 0
+          description: Total de itens que atendem ao filtro (todas as páginas)
+        total_pages:
+          type: integer
+          minimum: 1
+          description: Total de páginas
+        current_page_items:
+          type: integer
+          minimum: 0
+          description: Quantidade de itens retornados na página atual
+
+    CategoryListPaginationLinks:
+      type: object
+      required:
+        - first
+        - last
+        - next
+        - prev
+      properties:
+        first:
+          $ref: '#/components/schemas/PaginationLink'
+        last:
+          $ref: '#/components/schemas/PaginationLink'
+        next:
+          $ref: '#/components/schemas/PaginationLink'
+        prev:
+          $ref: '#/components/schemas/PaginationLink'
+
+    PaginationLink:
+      nullable: true
+      description: Objeto com URL relativa em `href`, ou null quando o link não se aplica.
+      type: object
+      properties:
+        href:
+          type: string
+          format: uri-reference
+          example: /admin/categories?page%5Boffset%5D=1&page%5Blimit%5D=20
 
     UpdateCategoryRequest:
       type: object
