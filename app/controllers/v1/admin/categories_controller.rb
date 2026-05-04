@@ -5,7 +5,12 @@ class V1::Admin::CategoriesController < ApplicationController
 
   # GET /admin/categories
   def index
-    render_paginated_list(categories_for_index, Admin::CategorySerializer)
+    scope = categories_for_index
+    pagination, records = pagy(:offset, scope, **pagy_list_options)
+
+    return unless stale?(etag: categories_index_etag(scope, pagination, records))
+
+    render_paginated_list(Admin::CategorySerializer, pagination: pagination, records: records)
   end
 
   # POST /admin/categories
@@ -41,8 +46,7 @@ class V1::Admin::CategoriesController < ApplicationController
       .order(name: name_sort_direction)
   end
 
-  def render_paginated_list(collection_scope, serializer_class, serializer_options = {})
-    pagination, records = pagy(:offset, collection_scope, **pagy_list_options)
+  def render_paginated_list(serializer_class, pagination:, records:, serializer_options: {})
     document = serializer_class.new(records, { is_collection: true }.merge(serializer_options)).serializable_hash
 
     render(
@@ -51,6 +55,10 @@ class V1::Admin::CategoriesController < ApplicationController
         links: list_pagination_links(pagination)
       )
     )
+  end
+
+  def categories_index_etag(scope, pagination, records)
+    [scope, pagination.page, pagination.limit, records.map(&:cache_key_with_version)]
   end
 
   def pagy_list_options

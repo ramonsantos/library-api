@@ -24,6 +24,10 @@ paths:
         (A–Z) ou `-name` descendente (Z–A); sem `sort`, aplica-se ordem ascendente por nome.
         Opcionalmente filtra por nome (`filter[name]`): comparação pelo **início** do nome (prefixo),
         incluindo o caso do nome completo. Requer cabeçalho `X-Version: v1`.
+        Revalidação opcional: o cliente pode enviar no cabeçalho `If-None-Match` o valor exato do `ETag`
+        recebido numa resposta anterior com a mesma URL e mesmos parâmetros de consulta; se a lista
+        ainda for a mesma, a API responde `304 Not Modified` com corpo vazio e o cliente reutiliza a
+        representação em cache.
       operationId: listAdminCategories
       parameters:
         - $ref: '#/components/parameters/XVersion'
@@ -31,9 +35,17 @@ paths:
         - $ref: '#/components/parameters/AdminCategoryPageLimit'
         - $ref: '#/components/parameters/AdminCategoryFilterName'
         - $ref: '#/components/parameters/AdminCategorySort'
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Lista paginada de categorias
+          headers:
+            ETag:
+              description: |
+                Identificador opaco da representação desta página (filtros, ordenação, paginação e dados).
+                Pode ser reenviado em `If-None-Match` para revalidar sem transferir o corpo quando nada mudou.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -59,6 +71,16 @@ paths:
                         href: /admin/categories?page%5Boffset%5D=1&page%5Blimit%5D=20
                       next: null
                       prev: null
+        '304':
+          description: |
+            A representação da lista para esta URL e parâmetros de consulta não mudou desde a resposta
+            cujo `ETag` foi enviado em `If-None-Match`. O corpo da resposta fica vazio; o cliente deve
+            usar a cópia já obtida anteriormente.
+          headers:
+            ETag:
+              description: Mesmo significado que na resposta `200` — confirmação da versão em cache.
+              schema:
+                type: string
     post:
       tags:
         - categories
@@ -361,6 +383,17 @@ components:
           - name
           - '-name'
         example: name
+
+    IfNoneMatch:
+      in: header
+      name: If-None-Match
+      required: false
+      description: |
+        Valor do cabeçalho `ETag` recebido numa resposta `200` anterior para o mesmo recurso de listagem
+        (mesma URL e mesmos parâmetros de consulta). Quando ainda corresponde ao estado atual do servidor,
+        a resposta é `304 Not Modified` com corpo vazio.
+      schema:
+        type: string
 
   schemas:
     CreateCategoryRequest:

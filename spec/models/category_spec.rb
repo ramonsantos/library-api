@@ -61,14 +61,5 @@ RSpec.describe Category, type: :model do
         end
       end
     end
-
-    describe '.ordered_by_name' do
-      subject(:result) { described_class.ordered_by_name }
-
-      let!(:geography_category) { create(:category, name: 'Geografia', code: 'geografia') }
-      let!(:history_category) { create(:category, name: 'História', code: 'historia') }
-
-      it { expect(subject).to eq([geography_category, history_category]) }
-    end
   end
 end

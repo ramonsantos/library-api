@@ -42,6 +42,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
       it 'returns an empty list with metadata and links' do
         expect(response).to have_http_status(:ok)
         expect(parsed_response).to eq(expected_body)
+        expect(response.headers['ETag']).to be_present
       end
     end
 
@@ -85,6 +86,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
         it 'returns the categories with metadata and links' do
           expect(response).to have_http_status(:ok)
           expect(parsed_response).to eq(expected_body)
+          expect(response.headers['ETag']).to be_present
         end
       end
 
@@ -345,6 +347,43 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
         it 'returns the second page of filtered results using name descending with metadata and links' do
           expect(response).to have_http_status(:ok)
           expect(parsed_response).to eq(expected_body)
+        end
+      end
+
+      context 'when using ETag and If-None-Match' do
+        let(:params) { { filter: { name: 'ling' }, page: { offset: 2, limit: 2 }, sort: '-name' } }
+        let(:etag) { response.headers['ETag'] }
+        let(:second_request) { get(admin_categories_path, headers: second_request_headers, params: params) }
+
+        let(:second_request_headers) do
+          {
+            'Content-Type' => 'application/json',
+            'X-version' => 'v1',
+            'If-None-Match' => etag
+          }
+        end
+
+        before { etag }
+
+        context 'when If-None-Match matches the current list' do
+          before { second_request }
+
+          it 'returns not modified with an empty body' do
+            expect(response).to have_http_status(:not_modified)
+            expect(response.body).to eq('')
+          end
+        end
+
+        context 'when the list changes after the client cached ETag' do
+          before do
+            english_category.update(name: 'English Category')
+            second_request
+          end
+
+          it 'returns ok with a non-empty JSON body' do
+            expect(response).to have_http_status(:ok)
+            expect(response.body).to be_present
+          end
         end
       end
     end

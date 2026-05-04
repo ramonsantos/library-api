@@ -9,6 +9,4 @@ class Category < ApplicationRecord
 
     where('categories.name ILIKE ?', "#{sanitized_pattern}%")
   }
-
-  scope :ordered_by_name, -> { order(:name) }
 end

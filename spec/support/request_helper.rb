@@ -7,7 +7,6 @@ end
 def v1_base_headers
   {
     'Content-Type' => 'application/json',
-    'Accept'       => 'application/json',
     'X-version'    => 'v1'
   }
 end
