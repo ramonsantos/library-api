@@ -343,6 +343,34 @@ paths:
                         source:
                           pointer: /data/attributes/name
 
+    delete:
+      tags:
+        - authors
+      summary: Remove um autor
+      description: |
+        Remove o autor pelo identificador. Resposta vazia com status 204.
+        Requer cabeçalho `X-Version: v1`.
+      operationId: destroyAdminAuthor
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+      responses:
+        '204':
+          description: Autor removido (sem corpo)
+        '404':
+          description: Autor não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                notFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Author with the given id was not found
+                        code: resource_not_found
+                        source: {}
+
   /admin/categories/{id}:
     parameters:
       - $ref: '#/components/parameters/CategoryId'

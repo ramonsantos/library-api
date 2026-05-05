@@ -15,6 +15,13 @@ class V1::Admin::AuthorsController < ApplicationController
     render(json: Admin::AuthorSerializer.new(author))
   end
 
+  # DELETE /admin/authors/:id
+  def destroy
+    author.destroy!
+
+    head(:no_content)
+  end
+
   private
 
   def author

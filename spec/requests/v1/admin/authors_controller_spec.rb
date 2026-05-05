@@ -228,4 +228,44 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
       end
     end
   end
+
+  describe 'DELETE /admin/authors/:id' do
+    subject(:request) { delete(admin_author_path(author_id), headers: headers) }
+
+    context 'when success' do
+      let!(:author) { create(:author) }
+      let(:author_id) { author.id }
+
+      it 'removes the author' do
+        expect { request }.to change(Author, :count).by(-1)
+
+        expect(response).to have_http_status(:no_content)
+        expect(response.body).to be_blank
+      end
+    end
+
+    context 'when author does not exist' do
+      let(:author_id) { '00000000-0000-0000-0000-000000000000' }
+
+      let(:expected_body) do
+        {
+          errors: [
+            {
+              title: 'Resource not found',
+              detail: 'The Author with the given id was not found',
+              code: 'resource_not_found',
+              source: {}
+            }
+          ]
+        }
+      end
+
+      before { subject }
+
+      it 'returns a 404 status code' do
+        expect(response).to have_http_status(:not_found)
+        expect(parsed_response).to eq(expected_body)
+      end
+    end
+  end
 end
