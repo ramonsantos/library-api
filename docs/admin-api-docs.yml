@@ -189,6 +189,74 @@ paths:
                           pointer: /data/attributes/code
 
   /admin/authors:
+    get:
+      tags:
+        - authors
+      summary: Lista autores
+      description: |
+        Lista autores com paginação via `page[offset]` (página, a partir de 1) e `page[limit]` (padrão 20,
+        máximo 50), metadados e links na raiz da resposta. Ordenação opcional por nome (`sort`): `name` ascendente
+        (A–Z) ou `-name` descendente (Z–A); sem `sort`, aplica-se ordem ascendente por nome.
+        Opcionalmente filtra por nome (`filter[name]`): comparação pelo **início** do nome (prefixo),
+        incluindo o caso do nome completo. Requer cabeçalho `X-Version: v1`.
+        Revalidação opcional: o cliente pode enviar no cabeçalho `If-None-Match` o valor exato do `ETag`
+        recebido numa resposta anterior com a mesma URL e mesmos parâmetros de consulta; se a lista
+        ainda for a mesma, a API responde `304 Not Modified` com corpo vazio e o cliente reutiliza a
+        representação em cache.
+      operationId: listAdminAuthors
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/AdminAuthorPageOffset'
+        - $ref: '#/components/parameters/AdminAuthorPageLimit'
+        - $ref: '#/components/parameters/AdminAuthorFilterName'
+        - $ref: '#/components/parameters/AdminAuthorSort'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Lista paginada de autores
+          headers:
+            ETag:
+              description: |
+                Identificador opaco da representação desta página (filtros, ordenação, paginação e dados).
+                Pode ser reenviado em `If-None-Match` para revalidar sem transferir o corpo quando nada mudou.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorListResponse'
+              examples:
+                default:
+                  summary: Primeira página
+                  value:
+                    data:
+                      - id: 550e8400-e29b-41d4-a716-446655440000
+                        type: author
+                        attributes:
+                          name: Maria Silva
+                          nationality: Brasileira
+                          biography: Escritora de romance histórico.
+                    metadata:
+                      total_count: 1
+                      total_pages: 1
+                      current_page_items: 1
+                    links:
+                      first:
+                        href: /admin/authors?page%5Boffset%5D=1&page%5Blimit%5D=20
+                      last:
+                        href: /admin/authors?page%5Boffset%5D=1&page%5Blimit%5D=20
+                      next: null
+                      prev: null
+        '304':
+          description: |
+            A representação da lista para esta URL e parâmetros de consulta não mudou desde a resposta
+            cujo `ETag` foi enviado em `If-None-Match`. O corpo da resposta fica vazio; o cliente deve
+            usar a cópia já obtida anteriormente.
+          headers:
+            ETag:
+              description: Mesmo significado que na resposta `200` — confirmação da versão em cache.
+              schema:
+                type: string
     post:
       tags:
         - authors
@@ -578,6 +646,52 @@ components:
           - '-name'
         example: name
 
+    AdminAuthorPageOffset:
+      in: query
+      name: page[offset]
+      required: false
+      description: Número da página (a partir de 1).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    AdminAuthorPageLimit:
+      in: query
+      name: page[limit]
+      required: false
+      description: Itens por página (padrão 20, máximo 50).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+
+    AdminAuthorFilterName:
+      in: query
+      name: filter[name]
+      required: false
+      description: |
+        Texto para restringir resultados por nome. A comparação usa o início do nome do autor
+        (o texto pode ser um prefixo ou o nome inteiro).
+      schema:
+        type: string
+        example: Mar
+
+    AdminAuthorSort:
+      in: query
+      name: sort
+      required: false
+      description: |
+        Ordenação pelo atributo `name`. `name` = ascendente (A–Z); `-name` = descendente (Z–A).
+        Valores não reconhecidos são tratados como ascendente por nome.
+      schema:
+        type: string
+        enum:
+          - name
+          - '-name'
+        example: name
+
     IfNoneMatch:
       in: header
       name: If-None-Match
@@ -655,6 +769,48 @@ components:
 
     AuthorResponse:
       $ref: '#/components/schemas/AuthorCreatedResponse'
+
+    AuthorListResponse:
+      type: object
+      required:
+        - data
+        - metadata
+        - links
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - type
+              - attributes
+            properties:
+              id:
+                type: string
+                format: uuid
+              type:
+                type: string
+                example: author
+              attributes:
+                type: object
+                required:
+                  - name
+                  - nationality
+                  - biography
+                properties:
+                  name:
+                    type: string
+                  nationality:
+                    type: string
+                    nullable: true
+                  biography:
+                    type: string
+                    nullable: true
+        metadata:
+          $ref: '#/components/schemas/CategoryListMetadata'
+        links:
+          $ref: '#/components/schemas/CategoryListPaginationLinks'
 
     UpdateAuthorRequest:
       type: object

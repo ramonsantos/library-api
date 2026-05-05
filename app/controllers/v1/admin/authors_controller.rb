@@ -1,6 +1,18 @@
 # frozen_string_literal: true
 
 class V1::Admin::AuthorsController < ApplicationController
+  include Admin::PaginatedJsonApiListing
+
+  # GET /admin/authors
+  def index
+    scope = authors_for_index
+    pagination, records = pagy(:offset, scope, **pagy_list_options)
+
+    return unless stale?(etag: authors_index_etag(scope, pagination, records))
+
+    render_paginated_list(Admin::AuthorSerializer, pagination: pagination, records: records)
+  end
+
   # POST /admin/authors
   def create
     author = Author.create!(author_params)
@@ -23,6 +35,16 @@ class V1::Admin::AuthorsController < ApplicationController
   end
 
   private
+
+  def authors_for_index
+    Author
+      .by_name_prefix_filter(sanitize_like_prefix_pattern(permitted_filter_name_raw))
+      .order(name: name_sort_direction)
+  end
+
+  def authors_index_etag(scope, pagination, records)
+    [scope, pagination.page, pagination.limit, records.map(&:cache_key_with_version)]
+  end
 
   def author
     @author ||= fetch_author
