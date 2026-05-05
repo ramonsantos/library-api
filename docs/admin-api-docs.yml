@@ -5,6 +5,8 @@ info:
     Documentação dos endpoints administrativos da API de Biblioteca (versão v1 via cabeçalho `X-Version`).
   version: '1.0'
 tags:
+  - name: authors
+    description: Autores
   - name: categories
     description: Categorias
 
@@ -185,6 +187,85 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/attributes/code
+
+  /admin/authors:
+    post:
+      tags:
+        - authors
+      summary: Cria um novo autor
+      description: |
+        Cria um autor. O corpo segue o formato JSON:API (`data` com `type` e `attributes`).
+        O nome é obrigatório; nacionalidade e biografia são opcionais.
+        É necessário o cabeçalho `X-Version: v1`.
+      operationId: createAdminAuthor
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAuthorRequest'
+            examples:
+              default:
+                summary: Corpo válido
+                value:
+                  data:
+                    type: author
+                    attributes:
+                      name: Maria Silva
+                      nationality: Brasileira
+                      biography: Escritora de romance histórico.
+      responses:
+        '201':
+          description: Autor criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorCreatedResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 550e8400-e29b-41d4-a716-446655440000
+                      type: author
+                      attributes:
+                        name: Maria Silva
+                        nationality: Brasileira
+                        biography: Escritora de romance histórico.
+        '400':
+          description: Requisição inválida — estrutura do JSON ausente ou incorreta (ex. falta de `data`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                missingData:
+                  summary: Atributo raiz `data` ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'data' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data
+        '422':
+          description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                blankName:
+                  summary: Nome em branco
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'name' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/name
 
   /admin/categories/{id}:
     parameters:
@@ -396,6 +477,70 @@ components:
         type: string
 
   schemas:
+    CreateAuthorRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              example: author
+            attributes:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  example: Maria Silva
+                nationality:
+                  type: string
+                  example: Brasileira
+                biography:
+                  type: string
+                  example: Escritora de romance histórico.
+
+    AuthorCreatedResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - id
+            - type
+            - attributes
+          properties:
+            id:
+              type: string
+              format: uuid
+              description: Identificador do autor
+            type:
+              type: string
+              example: author
+            attributes:
+              type: object
+              required:
+                - name
+                - nationality
+                - biography
+              properties:
+                name:
+                  type: string
+                nationality:
+                  type: string
+                  nullable: true
+                biography:
+                  type: string
+                  nullable: true
+
     CreateCategoryRequest:
       type: object
       required:
