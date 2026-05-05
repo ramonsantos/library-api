@@ -8,7 +8,22 @@ class V1::Admin::AuthorsController < ApplicationController
     render(json: Admin::AuthorSerializer.new(author), status: :created)
   end
 
+  # PATCH /admin/authors/:id
+  def update
+    author.update!(author_params)
+
+    render(json: Admin::AuthorSerializer.new(author))
+  end
+
   private
+
+  def author
+    @author ||= fetch_author
+  end
+
+  def fetch_author
+    Author.find(params[:id])
+  end
 
   def author_params
     params.require(:data).require(:attributes).permit(:name, :nationality, :biography)

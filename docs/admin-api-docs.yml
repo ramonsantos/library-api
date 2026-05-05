@@ -267,6 +267,82 @@ paths:
                         source:
                           pointer: /data/attributes/name
 
+  /admin/authors/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AuthorId'
+
+    patch:
+      tags:
+        - authors
+      summary: Atualiza um autor
+      description: |
+        Atualiza `name`, `nationality` e/ou `biography` de um autor existente. O corpo segue JSON:API (`data.attributes`).
+        Requer cabeçalho `X-Version: v1`.
+      operationId: updateAdminAuthor
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAuthorRequest'
+            examples:
+              default:
+                summary: Atualizar autor
+                value:
+                  data:
+                    type: author
+                    id: 550e8400-e29b-41d4-a716-446655440000
+                    attributes:
+                      name: Maria Silva Santos
+                      nationality: Brasileira
+                      biography: Escritora de romance histórico.
+      responses:
+        '200':
+          description: Autor atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorResponse'
+        '400':
+          description: Requisição inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+        '404':
+          description: Autor não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                notFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Author with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '422':
+          description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                blankName:
+                  summary: Nome em branco
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'name' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/name
+
   /admin/categories/{id}:
     parameters:
       - $ref: '#/components/parameters/CategoryId'
@@ -419,6 +495,15 @@ components:
         type: string
         format: uuid
 
+    AuthorId:
+      in: path
+      name: id
+      required: true
+      description: Identificador UUID do autor
+      schema:
+        type: string
+        format: uuid
+
     AdminCategoryPageOffset:
       in: query
       name: page[offset]
@@ -485,7 +570,6 @@ components:
         data:
           type: object
           required:
-            - type
             - attributes
           properties:
             type:
@@ -541,6 +625,39 @@ components:
                   type: string
                   nullable: true
 
+    AuthorResponse:
+      $ref: '#/components/schemas/AuthorCreatedResponse'
+
+    UpdateAuthorRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - attributes
+          properties:
+            id:
+              type: string
+              example: '550e8400-e29b-41d4-a716-446655440000'
+            type:
+              type: string
+              example: author
+            attributes:
+              type: object
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                  example: Maria Silva Santos
+                nationality:
+                  type: string
+                  example: Brasileira
+                biography:
+                  type: string
+                  example: Escritora de romance histórico.
+
     CreateCategoryRequest:
       type: object
       required:
@@ -549,7 +666,6 @@ components:
         data:
           type: object
           required:
-            - type
             - attributes
           properties:
             type:
@@ -693,7 +809,6 @@ components:
         data:
           type: object
           required:
-            - type
             - attributes
           properties:
             id:
