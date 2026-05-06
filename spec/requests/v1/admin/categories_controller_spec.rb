@@ -660,27 +660,56 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
       end
     end
 
-    context 'when category does not exist' do
-      let(:category_id) { '00000000-0000-0000-0000-000000000000' }
+    context 'when error' do
+      context 'when category has books' do
+        let!(:category) { create(:geography_category) }
+        let(:category_id) { category.id }
 
-      let(:expected_body) do
-        {
-          errors: [
-            {
-              title: 'Resource not found',
-              detail: 'The Category with the given id was not found',
-              code: 'resource_not_found',
-              source: {}
-            }
-          ]
-        }
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Deletion not allowed',
+                detail: 'This Category cannot be deleted while it has one or more books.',
+                code: 'resource_has_dependent_books',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { create(:book, category: category) }
+
+        it 'returns unprocessable content and does not remove the category' do
+          expect { request }.not_to change(Category, :count)
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(parsed_response).to eq(expected_body)
+        end
       end
 
-      before { subject }
+      context 'when category does not exist' do
+        let(:category_id) { '00000000-0000-0000-0000-000000000000' }
 
-      it 'returns a 404 status code' do
-        expect(response).to have_http_status(:not_found)
-        expect(parsed_response).to eq(expected_body)
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Resource not found',
+                detail: 'The Category with the given id was not found',
+                code: 'resource_not_found',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 404 status code' do
+          expect(response).to have_http_status(:not_found)
+          expect(parsed_response).to eq(expected_body)
+        end
       end
     end
   end

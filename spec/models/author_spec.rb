@@ -3,6 +3,13 @@
 require 'rails_helper'
 
 RSpec.describe Author, type: :model do
+  context 'when associations' do
+    context 'when books' do
+      it { is_expected.to have_many(:book_authors).dependent(:restrict_with_exception) }
+      it { is_expected.to have_many(:books).through(:book_authors) }
+    end
+  end
+
   context 'when validations' do
     context 'when presence' do
       it { is_expected.to validate_presence_of(:name) }

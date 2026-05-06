@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 class ApplicationController < ActionController::API
-  rescue_from ActionController::ParameterMissing, with: :render_parameter_missing_error
-  rescue_from ActiveRecord::RecordNotFound,       with: :render_not_found_error
-  rescue_from ActiveRecord::RecordInvalid,        with: :render_invalid_error
-  rescue_from Errors::ConflictError,              with: :render_record_not_unique_error
+  rescue_from ActionController::ParameterMissing,   with: :render_parameter_missing_error
+  rescue_from ActiveRecord::RecordNotFound,         with: :render_not_found_error
+  rescue_from ActiveRecord::RecordInvalid,          with: :render_invalid_error
+  rescue_from Errors::ConflictError,                with: :render_record_not_unique_error
+  rescue_from ActiveRecord::DeleteRestrictionError, with: :render_delete_restriction_error
 
   protected
 
@@ -26,6 +27,13 @@ class ApplicationController < ActionController::API
     else
       render(json: build_errors(:record_invalid, error), status: :unprocessable_content)
     end
+  end
+
+  def render_delete_restriction_error(error)
+    render(
+      json: build_errors(:delete_restriction, error, resource_label: controller_name.classify),
+      status: :unprocessable_content
+    )
   end
 
   private

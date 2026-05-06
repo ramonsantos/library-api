@@ -731,8 +731,9 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
   describe 'DELETE /admin/authors/:id' do
     subject(:request) { delete(admin_author_path(author_id), headers: headers) }
 
+    let!(:author) { create(:author) }
+
     context 'when success' do
-      let!(:author) { create(:author) }
       let(:author_id) { author.id }
 
       it 'removes the author' do
@@ -743,27 +744,58 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
       end
     end
 
-    context 'when author does not exist' do
-      let(:author_id) { '00000000-0000-0000-0000-000000000000' }
+    context 'when error' do
+      context 'when author has books' do
+        let(:author_id) { author.id }
 
-      let(:expected_body) do
-        {
-          errors: [
-            {
-              title: 'Resource not found',
-              detail: 'The Author with the given id was not found',
-              code: 'resource_not_found',
-              source: {}
-            }
-          ]
-        }
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Deletion not allowed',
+                detail: 'This Author cannot be deleted while it has one or more books.',
+                code: 'resource_has_dependent_books',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before do
+          book = create(:book)
+          book.authors << author
+        end
+
+        it 'returns unprocessable content and does not remove the author' do
+          expect { request }.not_to change(Author, :count)
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(parsed_response).to eq(expected_body)
+        end
       end
 
-      before { subject }
+      context 'when author does not exist' do
+        let(:author_id) { '00000000-0000-0000-0000-000000000000' }
 
-      it 'returns a 404 status code' do
-        expect(response).to have_http_status(:not_found)
-        expect(parsed_response).to eq(expected_body)
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Resource not found',
+                detail: 'The Author with the given id was not found',
+                code: 'resource_not_found',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 404 status code' do
+          expect(response).to have_http_status(:not_found)
+          expect(parsed_response).to eq(expected_body)
+        end
       end
     end
   end

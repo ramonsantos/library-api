@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Category < ApplicationRecord
+  has_many :books, dependent: :restrict_with_exception
+
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true, uniqueness: true
 

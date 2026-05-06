@@ -69,6 +69,17 @@ class ApiErrorSerializer
     ]
   end
 
+  def delete_restriction
+    [
+      {
+        title: 'Deletion not allowed',
+        detail: "This #{options[:resource_label]} cannot be deleted while it has one or more books.",
+        code: :resource_has_dependent_books,
+        source: {}
+      }
+    ]
+  end
+
   def build_detail(record, error, type = nil)
     I18n.t(
       "api_error.record_invalid.#{type || error.type}.detail",

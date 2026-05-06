@@ -417,6 +417,7 @@ paths:
       summary: Remove um autor
       description: |
         Remove o autor pelo identificador. Resposta vazia com status 204.
+        Não é possível remover o autor se existir pelo menos um livro associado a ele.
         Requer cabeçalho `X-Version: v1`.
       operationId: destroyAdminAuthor
       parameters:
@@ -437,6 +438,22 @@ paths:
                       - title: Resource not found
                         detail: The Author with the given id was not found
                         code: resource_not_found
+                        source: {}
+        '422':
+          description: |
+            Não é possível remover o autor enquanto houver livros associados a ele.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                hasBooks:
+                  summary: Autor com livros
+                  value:
+                    errors:
+                      - title: Deletion not allowed
+                        detail: This Author cannot be deleted while it has one or more books.
+                        code: resource_has_dependent_books
                         source: {}
 
   /admin/categories/{id}:
@@ -537,6 +554,7 @@ paths:
       summary: Remove uma categoria
       description: |
         Remove a categoria pelo identificador. Resposta vazia com status 204.
+        Não é possível remover a categoria se existir pelo menos um livro nela.
         Requer cabeçalho `X-Version: v1`.
       operationId: destroyAdminCategory
       parameters:
@@ -557,6 +575,22 @@ paths:
                       - title: Resource not found
                         detail: The Category with the given id was not found
                         code: resource_not_found
+                        source: {}
+        '422':
+          description: |
+            Não é possível remover a categoria enquanto houver livros associados a ela.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                hasBooks:
+                  summary: Categoria com livros
+                  value:
+                    errors:
+                      - title: Deletion not allowed
+                        detail: This Category cannot be deleted while it has one or more books.
+                        code: resource_has_dependent_books
                         source: {}
 
 components:
