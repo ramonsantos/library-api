@@ -43,6 +43,7 @@ gem 'pagy', '43.5.3'
 group :development, :test do
   gem 'debug', platforms: %i[mri], require: 'debug/prelude'
 
+  gem 'bullet',            '8.1.1'
   gem 'factory_bot_rails', '6.5.1'
   gem 'pry-byebug',        '3.12.0'
   gem 'pry-rails',         '0.3.11'
