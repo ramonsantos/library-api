@@ -14,7 +14,22 @@ class V1::Admin::BooksController < ApplicationController
     raise Errors::ConflictError.new(error.message, 'book')
   end
 
+  # DELETE /admin/books/:id
+  def destroy
+    book.destroy!
+
+    head(:no_content)
+  end
+
   private
+
+  def book
+    @book ||= fetch_book
+  end
+
+  def fetch_book
+    Book.find(params[:id])
+  end
 
   def book_attributes
     params.require(:data).require(:attributes).permit(:title, :isbn, :description, details: {})

@@ -340,6 +340,39 @@ paths:
                         source:
                           pointer: /data/attributes/isbn
 
+  /admin/books/{id}:
+    parameters:
+      - $ref: '#/components/parameters/BookId'
+
+    delete:
+      tags:
+        - books
+      summary: Remove um livro
+      description: |
+        Remove o livro pelo identificador. Os vínculos com autores são removidos; categorias e autores
+        permanecem cadastrados. Resposta vazia com status 204.
+        Requer cabeçalho `X-Version: v1`.
+      operationId: destroyAdminBook
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+      responses:
+        '204':
+          description: Livro removido (sem corpo)
+        '404':
+          description: Livro não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                notFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Book with the given id was not found
+                        code: resource_not_found
+                        source: {}
+
   /admin/authors:
     get:
       tags:
@@ -782,6 +815,15 @@ components:
       name: id
       required: true
       description: Identificador UUID do autor
+      schema:
+        type: string
+        format: uuid
+
+    BookId:
+      in: path
+      name: id
+      required: true
+      description: Identificador UUID do livro
       schema:
         type: string
         format: uuid
