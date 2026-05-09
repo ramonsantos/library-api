@@ -254,37 +254,73 @@ RSpec.describe V1::Admin::BooksController, type: :request do
       end
 
       context 'when "Unprocessable Content" error' do
-        let(:expected_errors) do
-          [
+        context 'when required attributes are blank' do
+          let(:expected_errors) do
+            [
+              {
+                title: 'Attribute is required',
+                detail: "The attribute 'title' can't be blank",
+                code: 'attribute_blank',
+                source: { pointer: '/data/attributes/title' }
+              },
+              {
+                title: 'Attribute is required',
+                detail: "The attribute 'isbn' can't be blank",
+                code: 'attribute_blank',
+                source: { pointer: '/data/attributes/isbn' }
+              }
+            ]
+          end
+
+          let(:attributes) do
             {
-              title: 'Attribute is required',
-              detail: "The attribute 'title' can't be blank",
-              code: 'attribute_blank',
-              source: { pointer: '/data/attributes/title' }
-            },
-            {
-              title: 'Attribute is required',
-              detail: "The attribute 'isbn' can't be blank",
-              code: 'attribute_blank',
-              source: { pointer: '/data/attributes/isbn' }
+              title: '',
+              isbn: nil,
+              description: nil,
+              details: {}
             }
-          ]
+          end
+
+          before { subject }
+
+          it 'returns a 422 status code' do
+            expect(response).to have_http_status(:unprocessable_content)
+            expect(parsed_response[:errors]).to eq(expected_errors)
+          end
         end
 
-        let(:attributes) do
-          {
-            title: '',
-            isbn: nil,
-            description: nil,
-            details: {}
-          }
-        end
+        context 'when the authors list is empty' do
+          let(:relationships) do
+            {
+              category: {
+                data: {
+                  type: 'category',
+                  id: category.id
+                }
+              },
+              authors: {
+                data: []
+              }
+            }
+          end
 
-        before { subject }
+          let(:expected_errors) do
+            [
+              {
+                title: 'Attribute is required',
+                detail: "The attribute 'authors' can't be blank",
+                code: 'attribute_blank',
+                source: { pointer: '/data/attributes/authors' }
+              }
+            ]
+          end
 
-        it 'returns a 422 status code' do
-          expect(response).to have_http_status(:unprocessable_content)
-          expect(parsed_response[:errors]).to eq(expected_errors)
+          before { subject }
+
+          it 'returns a 422 status code' do
+            expect(response).to have_http_status(:unprocessable_content)
+            expect(parsed_response[:errors]).to eq(expected_errors)
+          end
         end
       end
     end
@@ -304,8 +340,9 @@ RSpec.describe V1::Admin::BooksController, type: :request do
         title: 'Dom Casmurro',
         description: 'Romance brasileiro.',
         details: { 'pages' => 256 },
-        isbn: '9780000000500'
-      ).tap { |book| book.authors << author_1 }
+        isbn: '9780000000500',
+        authors: [author_1]
+      )
     end
 
     context 'when success' do
@@ -394,8 +431,9 @@ RSpec.describe V1::Admin::BooksController, type: :request do
         title: initial_title,
         description: initial_description,
         details: initial_details,
-        isbn: '9780000000500'
-      ).tap { |book| book.authors << author_1 }
+        isbn: '9780000000500',
+        authors: [author_1]
+      )
     end
 
     let(:params) do
@@ -556,7 +594,9 @@ RSpec.describe V1::Admin::BooksController, type: :request do
       let(:book_id) { book_record.id }
 
       it 'removes the book' do
-        expect { request }.to change(Book, :count).by(-1)
+        expect { request }.to change(Book, :count).by(-1).and(
+          change(BookAuthor, :count).by(-1)
+        )
 
         expect(response).to have_http_status(:no_content)
         expect(response.body).to be_blank

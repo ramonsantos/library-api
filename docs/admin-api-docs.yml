@@ -198,8 +198,8 @@ paths:
       description: |
         Cria um livro associado a uma categoria existente. O corpo segue JSON:API: `data.attributes` com `title`
         e `isbn` (obrigatórios), `description` e `details` (objeto JSON livre, opcionais); `data.relationships.category`
-        é obrigatório (`data` com `type` e `id` da categoria). `data.relationships.authors` contém a lista de vínculos
-        (`data` com itens `type` e `id` de autor) quando se deseja associar autores na criação.
+        é obrigatório (`data` com `type` e `id` da categoria). `data.relationships.authors` também é obrigatório e
+        deve conter pelo menos um vínculo (`data` com itens `type` e `id` de autor).
         Em caso de sucesso (`201`), o recurso retornado inclui `attributes` (`title`, `isbn`, `description`, `details`)
         e `relationships` com `category` e `authors` no formato de resource linkage JSON:API.
         Requer cabeçalho `X-Version: v1`.
@@ -1314,6 +1314,7 @@ components:
               type: object
               required:
                 - category
+                - authors
               properties:
                 category:
                   type: object
@@ -1334,9 +1335,12 @@ components:
                           format: uuid
                 authors:
                   type: object
+                  required:
+                    - data
                   properties:
                     data:
                       type: array
+                      minItems: 1
                       items:
                         type: object
                         required:

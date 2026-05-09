@@ -8,5 +8,9 @@ FactoryBot.define do
     description { 'Romance brasileiro.' }
     details { { 'pages' => 256, 'language' => 'pt-BR' } }
     category
+
+    before(:create) do |book|
+      book.authors << create(:author) if book.authors.empty?
+    end
   end
 end
