@@ -290,6 +290,93 @@ RSpec.describe V1::Admin::BooksController, type: :request do
     end
   end
 
+  describe 'GET /admin/books/:id' do
+    subject(:request) { get(admin_book_path(book_id), headers: headers) }
+
+    let(:category) { create(:category) }
+    let(:author_1) { create(:author, name: 'Maria Silva') }
+    let(:book_id) { book_record.id }
+
+    let(:book_record) do
+      create(
+        :book,
+        category: category,
+        title: 'Dom Casmurro',
+        description: 'Romance brasileiro.',
+        details: { 'pages' => 256 },
+        isbn: '9780000000500'
+      ).tap { |book| book.authors << author_1 }
+    end
+
+    context 'when success' do
+      let(:expected_body) do
+        {
+          data: {
+            id: book_id,
+            type: 'book',
+            attributes: {
+              title: 'Dom Casmurro',
+              isbn: '9780000000500',
+              description: 'Romance brasileiro.',
+              details: { pages: 256 }
+            },
+            relationships: {
+              category: {
+                data: {
+                  type: 'category',
+                  id: category.id
+                }
+              },
+              authors: {
+                data: [
+                  {
+                    type: 'author',
+                    id: author_1.id
+                  }
+                ]
+              }
+            }
+          }
+        }
+      end
+
+      before { book_record }
+
+      it 'returns the book' do
+        request
+
+        expect(response).to have_http_status(:ok)
+        expect(parsed_response).to eq(expected_body)
+      end
+    end
+
+    context 'when error' do
+      context 'when book does not exist' do
+        let(:book_id) { '00000000-0000-0000-0000-000000000000' }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Resource not found',
+                detail: 'The Book with the given id was not found',
+                code: 'resource_not_found',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 404 status code' do
+          expect(response).to have_http_status(:not_found)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+    end
+  end
+
   describe 'PATCH /admin/books/:id' do
     subject(:request) { patch(admin_book_path(book_id), headers: headers, params: params.to_json) }
 

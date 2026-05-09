@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 class V1::Admin::BooksController < ApplicationController
+  # GET /admin/books/:id
+  def show
+    render(json: Admin::BookSerializer.new(book))
+  end
+
   # POST /admin/books
   def create
     book = Book.new(book_attributes)

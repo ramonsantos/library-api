@@ -344,6 +344,60 @@ paths:
     parameters:
       - $ref: '#/components/parameters/BookId'
 
+    get:
+      tags:
+        - books
+      summary: Obtém um livro
+      description: |
+        Retorna o livro identificado por `id` no formato JSON:API (`data`, atributos e relacionamentos
+        com categoria e autores). Requer cabeçalho `X-Version: v1`.
+      operationId: showAdminBook
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+      responses:
+        '200':
+          description: Livro encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookCreatedResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 550e8400-e29b-41d4-a716-446655440003
+                      type: book
+                      attributes:
+                        title: Memórias Póstumas
+                        isbn: '9780000000003'
+                        description: Obra de Machado de Assis.
+                        details:
+                          pages: 320
+                          edition: 2
+                      relationships:
+                        category:
+                          data:
+                            type: category
+                            id: 550e8400-e29b-41d4-a716-446655440000
+                        authors:
+                          data:
+                            - type: author
+                              id: 550e8400-e29b-41d4-a716-446655440001
+        '404':
+          description: Livro não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                notFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Book with the given id was not found
+                        code: resource_not_found
+                        source: {}
+
     patch:
       tags:
         - books
