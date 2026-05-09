@@ -7,7 +7,7 @@ Rails.application.routes.draw do
     namespace :admin do
       resources :authors, only: [:create, :destroy, :index, :update]
 
-      resources :books, only: [:create, :destroy]
+      resources :books, only: [:create, :destroy, :update]
 
       resources :categories, only: [:create, :destroy, :index, :update]
     end

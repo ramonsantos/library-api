@@ -290,6 +290,176 @@ RSpec.describe V1::Admin::BooksController, type: :request do
     end
   end
 
+  describe 'PATCH /admin/books/:id' do
+    subject(:request) { patch(admin_book_path(book_id), headers: headers, params: params.to_json) }
+
+    let(:category) { create(:category) }
+    let(:author_1) { create(:author, name: 'Maria Silva') }
+    let(:initial_title) { 'Dom Casmurro' }
+    let(:initial_description) { 'Romance brasileiro.' }
+    let(:initial_details) { { 'pages' => 256, 'language' => 'pt-BR' } }
+    let(:book_id) { book_record.id }
+
+    let(:book_record) do
+      create(
+        :book,
+        category: category,
+        title: initial_title,
+        description: initial_description,
+        details: initial_details,
+        isbn: '9780000000500'
+      ).tap { |book| book.authors << author_1 }
+    end
+
+    let(:params) do
+      {
+        data: {
+          id: book_id,
+          type: 'book',
+          attributes: attributes
+        }
+      }
+    end
+
+    context 'when success' do
+      let(:updated_title) { 'Memórias Póstumas' }
+      let(:updated_description) { 'Obra de Machado de Assis.' }
+      let(:updated_details) { { 'pages' => 320, 'edition' => 2 } }
+
+      let(:attributes) do
+        {
+          title: updated_title,
+          description: updated_description,
+          details: updated_details
+        }
+      end
+
+      let(:initial_values) do
+        [initial_title, initial_description, initial_details]
+      end
+
+      let(:updated_values) do
+        [updated_title, updated_description, updated_details]
+      end
+
+      let(:fetch_attributes_proc) do
+        proc do
+          title, description, details = Book.where(id: book_id).pick(:title, :description, :details)
+          [title, description, details]
+        end
+      end
+
+      let(:expected_body) do
+        {
+          data: {
+            id: book_id,
+            type: 'book',
+            attributes: {
+              title: updated_title,
+              isbn: '9780000000500',
+              description: updated_description,
+              details: updated_details.deep_symbolize_keys
+            },
+            relationships: {
+              category: {
+                data: {
+                  type: 'category',
+                  id: category.id
+                }
+              },
+              authors: {
+                data: [
+                  {
+                    type: 'author',
+                    id: author_1.id
+                  }
+                ]
+              }
+            }
+          }
+        }
+      end
+
+      before { book_record }
+
+      it 'updates the book' do
+        expect { request }.to change(fetch_attributes_proc, :call).from(initial_values).to(updated_values)
+
+        expect(response).to have_http_status(:ok)
+        expect(parsed_response).to eq(expected_body)
+      end
+    end
+
+    context 'when error' do
+      let(:expected_body) { { errors: expected_errors } }
+
+      before { subject }
+
+      context 'when "Bad Request" error' do
+        let(:params) { { name: 'X' } }
+
+        let(:expected_errors) do
+          [
+            {
+              title: 'Attribute is required',
+              detail: "The attribute 'data' can't be blank",
+              code: 'attribute_blank',
+              source: {
+                pointer: '/data'
+              }
+            }
+          ]
+        end
+
+        it 'returns a 400 status code' do
+          expect(response).to have_http_status(:bad_request)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
+      context 'when "Not Found" error' do
+        let(:book_id) { '00000000-0000-0000-0000-000000000000' }
+        let(:attributes) { { title: 'X' } }
+
+        let(:expected_errors) do
+          [
+            {
+              title: 'Resource not found',
+              detail: 'The Book with the given id was not found',
+              code: 'resource_not_found',
+              source: {}
+            }
+          ]
+        end
+
+        it 'returns a 404 status code' do
+          expect(response).to have_http_status(:not_found)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
+      context 'when "Unprocessable Content" error' do
+        let(:attributes) { { title: '', description: 'x' } }
+
+        let(:expected_errors) do
+          [
+            {
+              title: 'Attribute is required',
+              detail: "The attribute 'title' can't be blank",
+              code: 'attribute_blank',
+              source: { pointer: '/data/attributes/title' }
+            }
+          ]
+        end
+
+        it 'returns a 422 status code' do
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(parsed_response[:errors]).to eq(expected_errors)
+        end
+      end
+    end
+  end
+
   describe 'DELETE /admin/books/:id' do
     subject(:request) { delete(admin_book_path(book_id), headers: headers) }
 

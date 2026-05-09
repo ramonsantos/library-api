@@ -344,6 +344,103 @@ paths:
     parameters:
       - $ref: '#/components/parameters/BookId'
 
+    patch:
+      tags:
+        - books
+      summary: Atualiza um livro
+      description: |
+        Atualiza `title`, `description` e/ou `details` de um livro existente. Outros campos do recurso
+        (como `isbn`, categoria e autores) não são alterados por esta operação. O corpo segue JSON:API
+        (`data.attributes`). Requer cabeçalho `X-Version: v1`.
+      operationId: updateAdminBook
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBookRequest'
+            examples:
+              default:
+                summary: Atualizar título e detalhes
+                value:
+                  data:
+                    type: book
+                    id: 550e8400-e29b-41d4-a716-446655440003
+                    attributes:
+                      title: Memórias Póstumas
+                      description: Obra de Machado de Assis.
+                      details:
+                        pages: 320
+                        edition: 2
+      responses:
+        '200':
+          description: Livro atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookCreatedResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 550e8400-e29b-41d4-a716-446655440003
+                      type: book
+                      attributes:
+                        title: Memórias Póstumas
+                        isbn: '9780000000003'
+                        description: Obra de Machado de Assis.
+                        details:
+                          pages: 320
+                          edition: 2
+                      relationships:
+                        category:
+                          data:
+                            type: category
+                            id: 550e8400-e29b-41d4-a716-446655440000
+                        authors:
+                          data:
+                            - type: author
+                              id: 550e8400-e29b-41d4-a716-446655440001
+        '400':
+          description: Requisição inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+        '404':
+          description: Livro não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                notFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Book with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '422':
+          description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                blankTitle:
+                  summary: Título em branco
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'title' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/title
+
     delete:
       tags:
         - books
@@ -1198,6 +1295,38 @@ components:
                           id:
                             type: string
                             format: uuid
+
+    UpdateBookRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - attributes
+          properties:
+            id:
+              type: string
+              format: uuid
+              example: 550e8400-e29b-41d4-a716-446655440003
+            type:
+              type: string
+              example: book
+            attributes:
+              type: object
+              minProperties: 1
+              properties:
+                title:
+                  type: string
+                  example: Memórias Póstumas
+                description:
+                  type: string
+                  nullable: true
+                details:
+                  type: object
+                  additionalProperties: true
+                  description: Metadados livres (ex. páginas, edição).
 
     BookCreatedResponse:
       type: object

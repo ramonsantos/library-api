@@ -14,6 +14,13 @@ class V1::Admin::BooksController < ApplicationController
     raise Errors::ConflictError.new(error.message, 'book')
   end
 
+  # PATCH /admin/books/:id
+  def update
+    book.update!(book_update_params)
+
+    render(json: Admin::BookSerializer.new(book))
+  end
+
   # DELETE /admin/books/:id
   def destroy
     book.destroy!
@@ -33,6 +40,10 @@ class V1::Admin::BooksController < ApplicationController
 
   def book_attributes
     params.require(:data).require(:attributes).permit(:title, :isbn, :description, details: {})
+  end
+
+  def book_update_params
+    params.require(:data).require(:attributes).permit(:title, :description, details: {})
   end
 
   def category_id_from_params
