@@ -94,8 +94,9 @@ class ApiErrorSerializer
   end
 
   def build_source_pointer(attribute)
-    return '/data'            if attribute == :data
-    return '/data/attributes' if attribute == :attributes
+    return '/data'                 if attribute == :data
+    return '/data/attributes'      if attribute == :attributes
+    return '/data/relationships'   if attribute == :relationships
 
     "/data/attributes/#{attribute}"
   end

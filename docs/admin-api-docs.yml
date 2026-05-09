@@ -7,6 +7,8 @@ info:
 tags:
   - name: authors
     description: Autores
+  - name: books
+    description: Livros
   - name: categories
     description: Categorias
 
@@ -187,6 +189,156 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/attributes/code
+
+  /admin/books:
+    post:
+      tags:
+        - books
+      summary: Cria um novo livro
+      description: |
+        Cria um livro associado a uma categoria existente. O corpo segue JSON:API: `data.attributes` com `title`
+        e `isbn` (obrigatórios), `description` e `details` (objeto JSON livre, opcionais); `data.relationships.category`
+        é obrigatório (`data` com `type` e `id` da categoria). `data.relationships.authors` contém a lista de vínculos
+        (`data` com itens `type` e `id` de autor) quando se deseja associar autores na criação.
+        Em caso de sucesso (`201`), o recurso retornado inclui `attributes` (`title`, `isbn`, `description`, `details`)
+        e `relationships` com `category` e `authors` no formato de resource linkage JSON:API.
+        Requer cabeçalho `X-Version: v1`.
+      operationId: createAdminBook
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookRequest'
+            examples:
+              default:
+                summary: Corpo válido
+                value:
+                  data:
+                    type: book
+                    attributes:
+                      title: O Alienista
+                      isbn: '9780000000003'
+                      description: null
+                      details:
+                        pages: 256
+                    relationships:
+                      category:
+                        data:
+                          type: category
+                          id: 550e8400-e29b-41d4-a716-446655440000
+                      authors:
+                        data:
+                          - type: author
+                            id: 550e8400-e29b-41d4-a716-446655440001
+                          - type: author
+                            id: 550e8400-e29b-41d4-a716-446655440002
+      responses:
+        '201':
+          description: Livro criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookCreatedResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 550e8400-e29b-41d4-a716-446655440003
+                      type: book
+                      attributes:
+                        title: O Alienista
+                        isbn: '9780000000003'
+                        description: null
+                        details:
+                          pages: 256
+                      relationships:
+                        category:
+                          data:
+                            type: category
+                            id: 550e8400-e29b-41d4-a716-446655440000
+                        authors:
+                          data:
+                            - type: author
+                              id: 550e8400-e29b-41d4-a716-446655440001
+                            - type: author
+                              id: 550e8400-e29b-41d4-a716-446655440002
+        '400':
+          description: Requisição inválida — estrutura do JSON ausente ou incorreta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                missingRelationships:
+                  summary: Bloco relationships ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'relationships' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/relationships
+        '404':
+          description: Categoria ou autor informado não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                categoryNotFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Category with the given id was not found
+                        code: resource_not_found
+                        source: {}
+                authorNotFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Author with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '409':
+          description: Conflito — já existe livro com o mesmo ISBN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                duplicateIsbn:
+                  summary: ISBN duplicado
+                  value:
+                    errors:
+                      - title: Resource already exists
+                        detail: This Book already exists
+                        code: resource_already_exists
+                        source: {}
+        '422':
+          description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                blankTitleAndIsbn:
+                  summary: Título e ISBN inválidos
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'title' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/title
+                      - title: Attribute is required
+                        detail: The attribute 'isbn' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/isbn
 
   /admin/authors:
     get:
@@ -931,6 +1083,159 @@ components:
                   type: string
                 code:
                   type: string
+
+    CreateBookRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - attributes
+            - relationships
+          properties:
+            type:
+              type: string
+              example: book
+            attributes:
+              type: object
+              required:
+                - title
+                - isbn
+              properties:
+                title:
+                  type: string
+                  example: Dom Casmurro
+                isbn:
+                  type: string
+                  example: '9780000000001'
+                description:
+                  type: string
+                  nullable: true
+                details:
+                  type: object
+                  additionalProperties: true
+                  description: Metadados livres (ex. páginas, idioma).
+            relationships:
+              type: object
+              required:
+                - category
+              properties:
+                category:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          example: category
+                        id:
+                          type: string
+                          format: uuid
+                authors:
+                  type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        type: object
+                        required:
+                          - type
+                          - id
+                        properties:
+                          type:
+                            type: string
+                            example: author
+                          id:
+                            type: string
+                            format: uuid
+
+    BookCreatedResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - id
+            - type
+            - attributes
+            - relationships
+          properties:
+            id:
+              type: string
+              format: uuid
+            type:
+              type: string
+              example: book
+            attributes:
+              type: object
+              required:
+                - title
+                - isbn
+                - details
+              properties:
+                title:
+                  type: string
+                isbn:
+                  type: string
+                description:
+                  type: string
+                  nullable: true
+                details:
+                  type: object
+                  additionalProperties: true
+            relationships:
+              type: object
+              required:
+                - category
+                - authors
+              properties:
+                category:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          example: category
+                        id:
+                          type: string
+                          format: uuid
+                authors:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        type: object
+                        required:
+                          - type
+                          - id
+                        properties:
+                          type:
+                            type: string
+                            example: author
+                          id:
+                            type: string
+                            format: uuid
+                      description: Resource linkage dos autores vinculados ao livro.
 
     CategoryResponse:
       $ref: '#/components/schemas/CategoryCreatedResponse'

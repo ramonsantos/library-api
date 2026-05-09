@@ -1,0 +1,30 @@
+# frozen_string_literal: true
+
+class V1::Admin::BooksController < ApplicationController
+  # POST /admin/books
+  def create
+    book = Book.new(book_attributes)
+    book.category = Category.find(category_id_from_params)
+    book.authors = Author.find(author_ids_from_params)
+
+    book.save!
+
+    render(json: Admin::BookSerializer.new(book), status: :created)
+  rescue ActiveRecord::RecordNotUnique => error
+    raise Errors::ConflictError.new(error.message, 'book')
+  end
+
+  private
+
+  def book_attributes
+    params.require(:data).require(:attributes).permit(:title, :isbn, :description, details: {})
+  end
+
+  def category_id_from_params
+    params.require(:data).require(:relationships).require(:category).require(:data).require(:id)
+  end
+
+  def author_ids_from_params
+    params.dig(:data, :relationships, :authors)[:data].pluck(:id)
+  end
+end
