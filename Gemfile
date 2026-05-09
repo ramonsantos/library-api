@@ -40,6 +40,10 @@ gem 'jsonapi-serializer', '2.2.0'
 # Use Pagy to paginate data
 gem 'pagy', '43.5.3'
 
+# Use Devise to manage authentication
+gem 'devise', '5.0.4'
+gem 'devise-jwt', '0.13.0'
+
 group :development, :test do
   gem 'debug', platforms: %i[mri], require: 'debug/prelude'
 
