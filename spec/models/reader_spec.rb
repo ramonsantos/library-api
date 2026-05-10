@@ -4,6 +4,7 @@ require 'rails_helper'
 
 RSpec.describe Reader, type: :model do
   context 'when associations' do
+    it { is_expected.to have_one(:reader_user).dependent(:destroy) }
   end
 
   context 'when validations' do

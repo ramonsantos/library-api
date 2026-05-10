@@ -5,6 +5,7 @@ require 'rails_helper'
 RSpec.describe V1::Reader::RegistrationsController, type: :request do
   let(:headers) { v1_base_headers }
   let(:entity_type) { 'reader_user' }
+  let(:reader) { create(:reader, email: 'joao.silva@email.com') }
 
   let(:request_body) do
     {
@@ -18,7 +19,7 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
   describe 'POST /v1/reader/sign_up' do
     subject(:request) { post(reader_sign_up_path, headers: headers, params: request_body.to_json) }
 
-    let(:attributes) { { email: 'user.test@gmail.com', password: '123456' } }
+    let(:attributes) { { email: 'joao.silva@email.com', password: '123456' } }
 
     context 'when success' do
       let(:expected_body) do
@@ -26,7 +27,7 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
           data: {
             type: 'reader',
             attributes: {
-              email: 'user.test@gmail.com'
+              email: 'joao.silva@email.com'
             }
           },
           meta: {
@@ -35,9 +36,12 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
         }
       end
 
+      before { reader }
+
       it 'return success' do
         expect { request }.to change(ReaderUser, :count).by(1)
 
+        expect(ReaderUser.last.reader_id).to eq(reader.id)
         expect(response).to have_http_status(:created)
         expect(parsed_response).to eq(expected_body)
       end
@@ -68,6 +72,30 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
         end
       end
 
+      context 'when Reader not found' do
+        let(:attributes) { { email: 'joao.silva@email.com', password: '123456' } }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Resource not found',
+                detail: 'The Reader with the given email was not found',
+                code: 'resource_not_found',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        it 'return error' do
+          expect { request }.not_to change(ReaderUser, :count)
+
+          expect(response).to have_http_status(:not_found)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
       context 'when Conflict error' do
         let(:expected_body) do
           {
@@ -82,7 +110,7 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
           }
         end
 
-        before { create(:reader_user) }
+        before { create(:reader_user, reader: reader) }
 
         it 'return error' do
           expect { request }.not_to change(ReaderUser, :count)
@@ -94,7 +122,7 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
 
       context 'when UnprocessableEntity error' do
         context 'when password is too short' do
-          let(:attributes) { { email: 'user.test@gmail.com', password: '12345' } }
+          let(:attributes) { { email: 'joao.silva@email.com', password: '12345' } }
 
           let(:expected_body) do
             {
@@ -110,6 +138,8 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
               ]
             }
           end
+
+          before { reader }
 
           it 'return error' do
             expect { request }.not_to change(ReaderUser, :count)

@@ -7,7 +7,7 @@ class V1::Reader::RegistrationsController < Devise::RegistrationsController
 
   # POST /v1/reader/sign_up
   def create
-    build_resource(user_params).save!
+    build_resource(user_params.merge(reader_id: reader.id)).save!
 
     render(json: create_response_body(resource), status: :created)
   end
@@ -30,5 +30,11 @@ class V1::Reader::RegistrationsController < Devise::RegistrationsController
       },
       meta: { info: 'User created with success.' }
     }
+  end
+
+  def reader
+    @reader ||= Reader.find_by!(email: user_params[:email])
+  rescue ActiveRecord::RecordNotFound
+    raise Errors::NotFoundError.new('Reader not found', 'Reader', 'email')
   end
 end

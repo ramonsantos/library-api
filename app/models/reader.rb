@@ -3,6 +3,8 @@
 class Reader < ApplicationRecord
   MAX_BORROWED_BOOKS = 3
 
+  has_one :reader_user, dependent: :destroy, inverse_of: :reader
+
   validates :name, presence: true
   validates :email, presence: true, uniqueness: true
   validates :cpf, presence: true, uniqueness: true

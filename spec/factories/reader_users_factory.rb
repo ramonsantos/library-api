@@ -2,7 +2,8 @@
 
 FactoryBot.define do
   factory :reader_user do
-    email { 'user.test@gmail.com' }
+    reader
+    email { reader.email }
     password { '123456' }
   end
 end

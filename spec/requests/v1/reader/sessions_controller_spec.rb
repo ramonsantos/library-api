@@ -4,7 +4,7 @@ require 'rails_helper'
 
 RSpec.describe V1::Reader::SessionsController, type: :request do
   let(:headers) { v1_base_headers }
-  let(:reader_user) { create(:reader_user) }
+  let(:reader_user) { create(:reader_user, email: 'joao.silva@example.com') }
 
   describe 'POST /v1/reader/sign_in' do
     subject(:request) { post(reader_sign_in_path, headers: headers, params: params, as: :json) }
@@ -24,7 +24,7 @@ RSpec.describe V1::Reader::SessionsController, type: :request do
     end
 
     context 'when success' do
-      let(:email) { 'user.test@gmail.com' }
+      let(:email) { 'joao.silva@example.com' }
       let(:password) { '123456' }
 
       it 'returns a 201 status code and a JWT' do
