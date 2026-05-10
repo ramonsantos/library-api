@@ -18,7 +18,7 @@ class V1::Reader::SessionsController < Devise::SessionsController
     render(json: { data: { token: jwt_token } }, status: :created)
   end
 
-  def respond_to_on_destroy
+  def respond_to_on_destroy(_)
     head(:no_content)
   end
 

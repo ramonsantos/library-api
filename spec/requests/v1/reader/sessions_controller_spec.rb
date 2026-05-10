@@ -4,6 +4,7 @@ require 'rails_helper'
 
 RSpec.describe V1::Reader::SessionsController, type: :request do
   let(:headers) { v1_base_headers }
+  let(:reader_user) { create(:reader_user) }
 
   describe 'POST /v1/reader/sign_in' do
     subject(:request) { post(reader_sign_in_path, headers: headers, params: params, as: :json) }
@@ -17,13 +18,14 @@ RSpec.describe V1::Reader::SessionsController, type: :request do
       }
     end
 
-    before { create(:reader_user) }
+    before do
+      reader_user
+      request
+    end
 
     context 'when success' do
       let(:email) { 'user.test@gmail.com' }
       let(:password) { '123456' }
-
-      before { request }
 
       it 'returns a 201 status code and a JWT' do
         expect(response).to have_http_status(:created)
@@ -49,14 +51,46 @@ RSpec.describe V1::Reader::SessionsController, type: :request do
           }
         end
 
-        before { request }
-
         it 'returns a 401 status code' do
           expect(response).to have_http_status(:unauthorized)
-
           expect(parsed_response).to eq(expected_body)
         end
       end
+    end
+  end
+
+  describe 'DELETE /v1/reader/sign_out' do
+    subject(:request) { delete(reader_sign_out_path, headers: headers) }
+
+    let(:sign_in_params) do
+      {
+        reader_user: {
+          email: reader_user.email,
+          password: '123456'
+        }
+      }
+    end
+
+    let(:headers) do
+      {
+        'Content-Type'  => 'application/json',
+        'X-version'     => 'v1',
+        'Authorization' => "Bearer #{jwt_token}"
+      }
+    end
+
+    let(:jwt_token) do
+      post(reader_sign_in_path, headers: v1_base_headers, params: sign_in_params, as: :json)
+      response.parsed_body['data']['token']
+    end
+
+    before { reader_user }
+
+    it 'returns a 204 status code' do
+      expect { request }.to change(JwtDenyList, :count).by(1)
+
+      expect(response).to have_http_status(:no_content)
+      expect(response.body).to be_blank
     end
   end
 end
