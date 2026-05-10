@@ -305,12 +305,21 @@ Devise.setup do |config|
   # apps is `200 OK` and `302 Found` respectively, but new apps are generated with
   # these new defaults that match Hotwire/Turbo behavior.
   # Note: These might become the new default in future versions of Devise.
-  config.responder.error_status = :unprocessable_content
-  config.responder.redirect_status = :see_other
+  # config.responder.error_status = :unprocessable_content
+  # config.responder.redirect_status = :see_other
 
   # ==> Configuration for :registerable
 
   # When set to false, does not sign a user in automatically after their password is
   # changed. Defaults to true, so a user is signed in automatically after changing a password.
   # config.sign_in_after_change_password = true
+  # JWT Config
+  config.jwt do |jwt|
+    dev_devise_secret_key = '8a22e9bde534995fb6242e1957d20e136c9b4c8e9b714e7ba30fc86498c7bacd131af36902e092c8f6bad3b0693c2e64f718ca3e57f8024d347ab70b08f69a88'
+    jwt.secret = Rails.env.production? ? ENV.fetch('DEVISE_SECRET_KEY', nil) : dev_devise_secret_key
+
+    jwt.dispatch_requests = [['POST', %r{^/reader/sign_in$}]]
+    jwt.revocation_requests = [['DELETE', %r{^/reader/sign_out$}]]
+    jwt.expiration_time = 15.minutes.to_i
+  end
 end

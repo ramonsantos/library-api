@@ -11,5 +11,18 @@ Rails.application.routes.draw do
 
       resources :categories, only: [:create, :destroy, :index, :update]
     end
+
+    namespace :reader do
+      devise_for(
+        :reader_users,
+        singular: :reader_user,
+        controllers: { sessions: 'v1/reader/sessions', registrations: 'v1/reader/registrations' },
+        skip: [:registrations, :sessions]
+      )
+
+      devise_scope :reader_user do
+        post '/sign_in', to: 'sessions#create'
+      end
+    end
   end
 end
