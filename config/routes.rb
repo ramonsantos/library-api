@@ -21,6 +21,7 @@ Rails.application.routes.draw do
       )
 
       devise_scope :reader_user do
+        post '/sign_up', to: 'registrations#create'
         post '/sign_in', to: 'sessions#create'
         delete '/sign_out', to: 'sessions#destroy'
       end

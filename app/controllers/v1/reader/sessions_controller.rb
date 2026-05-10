@@ -3,6 +3,7 @@
 class V1::Reader::SessionsController < Devise::SessionsController
   respond_to :json
 
+  # POST /v1/reader/sign_in
   def create
     self.resource = warden.authenticate(auth_options)
 
