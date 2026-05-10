@@ -56,6 +56,8 @@ class V1::Admin::CategoriesController < ApplicationController
 
   def fetch_category
     Category.find(params[:id])
+  rescue ActiveRecord::RecordNotFound
+    raise Errors::NotFoundError.new('Category not found', 'Category', 'id')
   end
 
   def category_params

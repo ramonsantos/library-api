@@ -51,7 +51,7 @@ class ApiErrorSerializer
     [
       {
         title: 'Resource not found',
-        detail: "The #{error.model} with the given id was not found",
+        detail: "The #{error&.model_name} with the given #{error.identifier} was not found",
         code: :resource_not_found,
         source: {}
       }

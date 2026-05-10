@@ -9,8 +9,8 @@ class V1::Admin::BooksController < ApplicationController
   # POST /admin/books
   def create
     book = Book.new(book_attributes)
-    book.category = Category.find(category_id_from_params)
-    book.authors = Author.find(author_ids_from_params)
+    book.category = category
+    book.authors = authors
 
     book.save!
 
@@ -41,6 +41,28 @@ class V1::Admin::BooksController < ApplicationController
 
   def fetch_book
     Book.find(params[:id])
+  rescue ActiveRecord::RecordNotFound
+    raise Errors::NotFoundError.new('Book not found', 'Book', 'id')
+  end
+
+  def category
+    @category ||= fetch_category
+  end
+
+  def fetch_category
+    Category.find(category_id_from_params)
+  rescue ActiveRecord::RecordNotFound
+    raise Errors::NotFoundError.new('Category not found', 'Category', 'id')
+  end
+
+  def authors
+    @authors ||= fetch_authors
+  end
+
+  def fetch_authors
+    Author.find(author_ids_from_params)
+  rescue ActiveRecord::RecordNotFound
+    raise Errors::NotFoundError.new('Author not found', 'Author', 'id')
   end
 
   def book_attributes

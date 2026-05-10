@@ -52,6 +52,8 @@ class V1::Admin::AuthorsController < ApplicationController
 
   def fetch_author
     Author.find(params[:id])
+  rescue ActiveRecord::RecordNotFound
+    raise Errors::NotFoundError.new('Author not found', 'Author', 'id')
   end
 
   def author_params
