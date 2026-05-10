@@ -10,8 +10,9 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_09_181622) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_10_164959) do
   # These are extensions that must be enabled in order to support this database
+  enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
 
   create_table "authors", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -68,6 +69,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_09_181622) do
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_reader_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_reader_users_on_reset_password_token", unique: true
+  end
+
+  create_table "readers", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "card_number", null: false
+    t.string "cpf", limit: 11, null: false
+    t.datetime "created_at", null: false
+    t.uuid "current_borrowed_book_ids", default: [], null: false, array: true
+    t.string "email", null: false
+    t.string "name", null: false
+    t.hstore "preferences", default: {}, null: false
+    t.datetime "updated_at", null: false
+    t.index ["card_number"], name: "index_readers_on_card_number", unique: true
+    t.index ["cpf"], name: "index_readers_on_cpf", unique: true
+    t.index ["email"], name: "index_readers_on_email", unique: true
   end
 
   add_foreign_key "book_authors", "authors"
