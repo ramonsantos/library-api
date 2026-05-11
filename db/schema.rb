@@ -10,10 +10,14 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_11_013155) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_11_030310) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
+
+  # Custom types defined in this database.
+  # Note that some types may not work with other database engines. Be careful if changing database.
+  create_enum "book_copies__status_enum", ["available", "borrowed", "lost", "discarded"]
 
   create_table "admin_users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -40,6 +44,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_11_013155) do
     t.uuid "author_id", null: false
     t.uuid "book_id", null: false
     t.index ["book_id", "author_id"], name: "index_book_authors_on_book_id_and_author_id", unique: true
+  end
+
+  create_table "book_copies", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "book_id", null: false
+    t.datetime "created_at", null: false
+    t.string "rfid_tag", null: false
+    t.enum "status", default: "available", null: false, enum_type: "book_copies__status_enum"
+    t.datetime "updated_at", null: false
+    t.index ["book_id"], name: "index_book_copies_on_book_id"
+    t.index ["rfid_tag"], name: "index_book_copies_on_rfid_tag", unique: true
   end
 
   create_table "books", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -101,6 +115,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_11_013155) do
 
   add_foreign_key "book_authors", "authors"
   add_foreign_key "book_authors", "books"
+  add_foreign_key "book_copies", "books"
   add_foreign_key "books", "categories"
   add_foreign_key "reader_users", "readers"
 end

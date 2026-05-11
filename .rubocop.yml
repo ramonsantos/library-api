@@ -135,6 +135,8 @@ RSpec/ContextWording:
     - when
     - with
     - without
+    - enums
+    - scopes
 
 RSpec/ExampleLength:
   Enabled: false
