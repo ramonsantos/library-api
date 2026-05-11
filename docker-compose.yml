@@ -44,6 +44,7 @@ services:
       - "URLS_PRIMARY_NAME=API Administrativa de Biblioteca"
       - "URLS=[
           {url: '/docs/docs/admin-api-docs.yml', name: 'API Administrativa de Biblioteca'},
+          {url: '/docs/docs/reader-api-docs.yml', name: 'API de Biblioteca — Leitor'},
         ]"
 
 volumes:

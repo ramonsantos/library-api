@@ -1,0 +1,367 @@
+openapi: 3.0.3
+info:
+  title: API de Biblioteca — Leitor
+  description: |
+    Documentação dos endpoints do namespace leitor da API de Biblioteca (versão v1 via cabeçalho `X-Version`).
+  version: '1.0'
+tags:
+  - name: sessions
+    description: Sessão do leitor
+  - name: registrations
+    description: Registro de leitor
+
+servers:
+  - url: http://localhost:3000
+    description: Ambiente de desenvolvimento
+
+paths:
+  /reader/sign_in:
+    post:
+      tags:
+        - sessions
+      summary: Inicia sessão do leitor
+      description: |
+        Autentica um leitor por e-mail e senha. Em caso de sucesso, devolve um token JWT
+        (campo `data.token`) para enviar nas demais requisições no cabeçalho `Authorization: Bearer <token>`.
+        Requer o cabeçalho `X-Version: v1`. Validade do token conforme política do serviço (ex.: 15 minutos).
+      operationId: readerSignIn
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReaderSignInRequest'
+            examples:
+              default:
+                summary: Credenciais válidas
+                value:
+                  reader_user:
+                    email: joao.silva@example.com
+                    password: '123456'
+      responses:
+        '201':
+          description: Sessão criada; corpo inclui o token JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReaderSignInResponse'
+              examples:
+                default:
+                  summary: Token emitido
+                  value:
+                    data:
+                      token: eyJhbGciOiJIUzI1NiJ9.example.signature
+        '401':
+          description: E-mail ou senha inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                default:
+                  summary: Não autorizado
+                  value:
+                    errors:
+                      - title: Unauthorized
+                        detail: Invalid email or password
+                        code: unauthorized
+                        source: {}
+
+  /reader/sign_out:
+    delete:
+      tags:
+        - sessions
+      summary: Encerra sessão do leitor
+      description: |
+        Invalida o JWT atual (lista de revogação). Requer `Authorization: Bearer <token>` obtido em
+        `POST /reader/sign_in` e o cabeçalho `X-Version: v1`.
+      operationId: readerSignOut
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+        - $ref: '#/components/parameters/AuthorizationBearer'
+      responses:
+        '204':
+          description: Sessão encerrada; corpo vazio
+
+  /reader/sign_up:
+    post:
+      tags:
+        - registrations
+      summary: Registra conta de leitor (ReaderUser)
+      description: |
+        Cria uma conta de utilizador leitor associada a um **Leitor** já existente com o mesmo e-mail.
+        O corpo segue o formato JSON:API (`data` com `type`, `attributes`). O valor de `type` deve ser
+        `reader_user`. Requer o cabeçalho `X-Version: v1`.
+      operationId: readerSignUp
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReaderSignUpRequest'
+            examples:
+              default:
+                summary: Corpo válido
+                value:
+                  data:
+                    type: reader_user
+                    attributes:
+                      email: joao.silva@email.com
+                      password: '123456'
+      responses:
+        '201':
+          description: Conta criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReaderSignUpCreatedResponse'
+              examples:
+                default:
+                  summary: Utilizador criado
+                  value:
+                    data:
+                      type: reader
+                      attributes:
+                        email: joao.silva@email.com
+                    meta:
+                      info: User created with success.
+        '400':
+          description: Pedido inválido (atributo obrigatório em falta)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                emailRequired:
+                  summary: E-mail em falta
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'email' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/email
+        '404':
+          description: Não existe Leitor com o e-mail indicado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                readerNotFound:
+                  summary: Leitor não encontrado
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Reader with the given email was not found
+                        code: resource_not_found
+                        source: {}
+        '409':
+          description: Já existe conta para este leitor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                alreadyExists:
+                  summary: Conta já existente
+                  value:
+                    errors:
+                      - title: Resource already exists
+                        detail: This ReaderUser already exists
+                        code: resource_already_exists
+                        source: {}
+        '422':
+          description: 'Dados não processáveis (ex.: validação de atributos)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                passwordTooShort:
+                  summary: Palavra-passe demasiado curta
+                  value:
+                    errors:
+                      - title: Attribute too short
+                        detail: The attribute 'password' is too short (minimum is 6 characters)
+                        code: attribute_too_short
+                        source:
+                          pointer: /data/attributes/password
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token JWT retornado por `POST /reader/sign_in`
+
+  parameters:
+    XVersion:
+      in: header
+      name: X-Version
+      required: true
+      description: Versão da API (obrigatório para rotas versionadas).
+      schema:
+        type: string
+        enum:
+          - v1
+      example: v1
+
+    ContentTypeJson:
+      in: header
+      name: Content-Type
+      required: false
+      schema:
+        type: string
+        enum:
+          - application/json
+      example: application/json
+
+    AuthorizationBearer:
+      in: header
+      name: Authorization
+      required: true
+      description: |
+        Token JWT obtido em `POST /reader/sign_in`, no formato `Bearer <token>`.
+      schema:
+        type: string
+      example: Bearer eyJhbGciOiJIUzI1NiJ9.example.signature
+
+  schemas:
+    ReaderSignInRequest:
+      type: object
+      required:
+        - reader_user
+      properties:
+        reader_user:
+          type: object
+          required:
+            - email
+            - password
+          properties:
+            email:
+              type: string
+              format: email
+            password:
+              type: string
+              format: password
+
+    ReaderSignInResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - token
+          properties:
+            token:
+              type: string
+              description: JWT para o cabeçalho `Authorization Bearer`
+
+    ReaderSignUpRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              enum:
+                - reader_user
+              example: reader_user
+            attributes:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                  minLength: 6
+
+    ReaderSignUpCreatedResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              example: reader
+            attributes:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  format: email
+        meta:
+          type: object
+          required:
+            - info
+          properties:
+            info:
+              type: string
+              example: User created with success.
+
+    JsonApiErrorItem:
+      type: object
+      required:
+        - title
+        - detail
+        - code
+        - source
+      properties:
+        title:
+          type: string
+        detail:
+          type: string
+        code:
+          type: string
+          description: Código estável do erro (ex. `attribute_blank`, `resource_already_exists`)
+        source:
+          type: object
+          description: |
+            Metadados do erro. Pode incluir `pointer` (JSON Pointer ao campo) ou ser um objeto vazio.
+          properties:
+            pointer:
+              type: string
+              example: /data
+
+    JsonApiErrorsResponse:
+      type: object
+      required:
+        - errors
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/JsonApiErrorItem'

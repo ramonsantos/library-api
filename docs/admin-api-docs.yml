@@ -87,6 +87,8 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+        - $ref: '#/components/parameters/AuthorizationBearer'
       responses:
         '204':
           description: Sessão encerrada; corpo vazio
@@ -1032,6 +1034,16 @@ components:
         enum:
           - application/json
       example: application/json
+
+    AuthorizationBearer:
+      in: header
+      name: Authorization
+      required: true
+      description: |
+        Token JWT obtido em `POST /admin/sign_in`, no formato `Bearer <token>`.
+      schema:
+        type: string
+      example: Bearer eyJhbGciOiJIUzI1NiJ9.example.signature
 
     CategoryId:
       in: path
