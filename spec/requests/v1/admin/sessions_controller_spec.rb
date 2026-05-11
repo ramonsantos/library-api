@@ -1,0 +1,96 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+RSpec.describe V1::Admin::SessionsController, type: :request do
+  let(:headers) { v1_base_headers }
+  let(:admin_user) { create(:admin_user, email: 'admin.ops@example.com') }
+
+  describe 'POST /admin/sign_in' do
+    subject(:request) { post(admin_sign_in_path, headers: headers, params: params, as: :json) }
+
+    let(:params) do
+      {
+        admin_user: {
+          email: email,
+          password: password
+        }
+      }
+    end
+
+    before do
+      admin_user
+      request
+    end
+
+    context 'when success' do
+      let(:email) { 'admin.ops@example.com' }
+      let(:password) { '123456' }
+
+      it 'returns a 201 status code and a JWT' do
+        expect(response).to have_http_status(:created)
+        expect(parsed_response[:data][:token]).to match(/[a-zA-Z0-9\-_]+?\.[a-zA-Z0-9\-_]+?\.[a-zA-Z0-9\-_]+$/)
+      end
+    end
+
+    context 'when error' do
+      context 'when Unauthorized Error' do
+        let(:email) { 'wrong@example.com' }
+        let(:password) { 'wrongpass' }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        it 'returns a 401 status code' do
+          expect(response).to have_http_status(:unauthorized)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+    end
+  end
+
+  describe 'DELETE /admin/sign_out' do
+    subject(:request) { delete(admin_sign_out_path, headers: headers) }
+
+    let(:sign_in_params) do
+      {
+        admin_user: {
+          email: admin_user.email,
+          password: '123456'
+        }
+      }
+    end
+
+    let(:headers) do
+      {
+        'Content-Type'  => 'application/json',
+        'X-version'     => 'v1',
+        'Authorization' => "Bearer #{jwt_token}"
+      }
+    end
+
+    let(:jwt_token) do
+      post(admin_sign_in_path, headers: v1_base_headers, params: sign_in_params, as: :json)
+      response.parsed_body['data']['token']
+    end
+
+    before { admin_user }
+
+    it 'returns a 204 status code' do
+      expect { request }.to change(JwtDenyList, :count).by(1)
+
+      expect(response).to have_http_status(:no_content)
+      expect(response.body).to be_blank
+    end
+  end
+end

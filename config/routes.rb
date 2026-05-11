@@ -5,6 +5,18 @@ Rails.application.routes.draw do
 
   api_version(module: 'V1', header: { name: 'X-Version', value: 'v1' }) do
     namespace :admin do
+      devise_for(
+        :admin_users,
+        singular: :admin_user,
+        controllers: { sessions: 'v1/admin/sessions' },
+        skip: [:registrations, :sessions]
+      )
+
+      devise_scope :admin_user do
+        post '/sign_in', to: 'sessions#create'
+        delete '/sign_out', to: 'sessions#destroy'
+      end
+
       resources :authors, only: [:create, :destroy, :index, :update]
 
       resources :books, only: [:create, :destroy, :show, :update]

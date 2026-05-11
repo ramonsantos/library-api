@@ -11,12 +11,86 @@ tags:
     description: Livros
   - name: categories
     description: Categorias
+  - name: session
+    description: Sessão do administrador
 
 servers:
   - url: http://localhost:3000
     description: Ambiente de desenvolvimento
 
 paths:
+  /admin/sign_in:
+    post:
+      tags:
+        - session
+      summary: Inicia sessão do administrador
+      description: |
+        Autentica um administrador por e-mail e senha. Em caso de sucesso, devolve um token JWT
+        (campo `data.token`) para enviar nas demais requisições no cabeçalho `Authorization: Bearer <token>`.
+        Requer o cabeçalho `X-Version: v1`. Validade do token conforme política do serviço (ex.: 15 minutos).
+      operationId: adminSignIn
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminSignInRequest'
+            examples:
+              default:
+                summary: Credenciais válidas
+                value:
+                  admin_user:
+                    email: marcos.ferreira@email.com
+                    password: '123456'
+      responses:
+        '201':
+          description: Sessão criada; corpo inclui o token JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSignInResponse'
+              examples:
+                default:
+                  summary: Token emitido
+                  value:
+                    data:
+                      token: eyJhbGciOiJIUzI1NiJ9.example.signature
+        '401':
+          description: E-mail ou senha inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                default:
+                  summary: Não autorizado
+                  value:
+                    errors:
+                      - title: Unauthorized
+                        detail: Invalid email or password
+                        code: unauthorized
+                        source: {}
+
+  /admin/sign_out:
+    delete:
+      tags:
+        - session
+      summary: Encerra sessão do administrador
+      description: |
+        Invalida o JWT atual (lista de revogação). Requer `Authorization: Bearer <token>` obtido em
+        `POST /admin/sign_in` e o cabeçalho `X-Version: v1`.
+      operationId: adminSignOut
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+      responses:
+        '204':
+          description: Sessão encerrada; corpo vazio
+
   /admin/categories:
     get:
       tags:
@@ -930,6 +1004,13 @@ paths:
                         source: {}
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token JWT retornado por `POST /admin/sign_in`
+
   parameters:
     XVersion:
       in: header
@@ -1083,6 +1164,38 @@ components:
         type: string
 
   schemas:
+    AdminSignInRequest:
+      type: object
+      required:
+        - admin_user
+      properties:
+        admin_user:
+          type: object
+          required:
+            - email
+            - password
+          properties:
+            email:
+              type: string
+              format: email
+            password:
+              type: string
+              format: password
+
+    AdminSignInResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - token
+          properties:
+            token:
+              type: string
+              description: JWT para o cabeçalho `Authorization Bearer`
+
     CreateAuthorRequest:
       type: object
       required:
