@@ -9,6 +9,8 @@ tags:
     description: Autores
   - name: books
     description: Livros
+  - name: book_copies
+    description: Exemplares de livro
   - name: categories
     description: Categorias
   - name: session
@@ -600,6 +602,130 @@ paths:
                         code: resource_not_found
                         source: {}
 
+  /admin/books/{book_id}/book_copies:
+    parameters:
+      - $ref: '#/components/parameters/BookCopyBookId'
+
+    post:
+      tags:
+        - book_copies
+      summary: Cria um novo exemplar de livro
+      description: |
+        Cria um exemplar (cópia física) vinculado ao livro identificado por `book_id` na URL.
+        O corpo segue o formato JSON:API (`data` com `type` e `attributes`). O atributo `rfid_tag`
+        é obrigatório e deve ser único entre todos os exemplares. O atributo `status` é definido
+        automaticamente como `available` na criação e retornado na resposta.
+        Requer cabeçalho `X-Version: v1`.
+      operationId: createAdminBookCopy
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookCopyRequest'
+            examples:
+              default:
+                summary: Corpo válido
+                value:
+                  data:
+                    type: book_copy
+                    attributes:
+                      rfid_tag: RFID-001
+      responses:
+        '201':
+          description: Exemplar criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookCopyCreatedResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 550e8400-e29b-41d4-a716-446655440010
+                      type: book_copy
+                      attributes:
+                        rfid_tag: RFID-001
+                        status: available
+                      relationships:
+                        book:
+                          data:
+                            type: book
+                            id: 550e8400-e29b-41d4-a716-446655440003
+        '400':
+          description: Requisição inválida — estrutura do JSON ausente ou incorreta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                missingData:
+                  summary: Atributo raiz `data` ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'data' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data
+                missingAttributes:
+                  summary: Bloco `attributes` ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'attributes' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes
+        '404':
+          description: Livro informado em `book_id` não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                bookNotFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Book with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '409':
+          description: Conflito — já existe exemplar com o mesmo `rfid_tag`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                duplicateRfidTag:
+                  summary: RFID já cadastrado
+                  value:
+                    errors:
+                      - title: Resource already exists
+                        detail: This BookCopy already exists
+                        code: resource_already_exists
+                        source: {}
+        '422':
+          description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                blankRfidTag:
+                  summary: RFID em branco
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'rfid_tag' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/rfid_tag
+
   /admin/authors:
     get:
       tags:
@@ -1068,6 +1194,15 @@ components:
       name: id
       required: true
       description: Identificador UUID do livro
+      schema:
+        type: string
+        format: uuid
+
+    BookCopyBookId:
+      in: path
+      name: book_id
+      required: true
+      description: Identificador UUID do livro ao qual o exemplar pertence
       schema:
         type: string
         format: uuid
@@ -1590,6 +1725,89 @@ components:
                             type: string
                             format: uuid
                       description: Resource linkage dos autores vinculados ao livro.
+
+    CreateBookCopyRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - attributes
+          properties:
+            type:
+              type: string
+              example: book_copy
+            attributes:
+              type: object
+              required:
+                - rfid_tag
+              properties:
+                rfid_tag:
+                  type: string
+                  description: Identificador único do RFID do exemplar.
+                  example: RFID-001
+
+    BookCopyCreatedResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - id
+            - type
+            - attributes
+            - relationships
+          properties:
+            id:
+              type: string
+              format: uuid
+            type:
+              type: string
+              example: book_copy
+            attributes:
+              type: object
+              required:
+                - rfid_tag
+                - status
+              properties:
+                rfid_tag:
+                  type: string
+                status:
+                  type: string
+                  description: |
+                    Situação atual do exemplar. Na criação, sempre `available`.
+                  enum:
+                    - available
+                    - borrowed
+                    - lost
+                    - discarded
+                  example: available
+            relationships:
+              type: object
+              required:
+                - book
+              properties:
+                book:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          example: book
+                        id:
+                          type: string
+                          format: uuid
 
     CategoryResponse:
       $ref: '#/components/schemas/CategoryCreatedResponse'

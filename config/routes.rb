@@ -19,7 +19,9 @@ Rails.application.routes.draw do
 
       resources :authors, only: [:create, :destroy, :index, :update]
 
-      resources :books, only: [:create, :destroy, :show, :update]
+      resources :books, only: [:create, :destroy, :show, :update] do
+        resources :book_copies, only: [:create]
+      end
 
       resources :categories, only: [:create, :destroy, :index, :update]
     end
