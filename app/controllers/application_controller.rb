@@ -5,17 +5,12 @@ class ApplicationController < ActionController::API
   rescue_from ActiveRecord::RecordInvalid,          with: :render_invalid_error
   rescue_from Errors::ConflictError,                with: :render_record_not_unique_error
   rescue_from ActiveRecord::DeleteRestrictionError, with: :render_delete_restriction_error
-  rescue_from Errors::UnauthorizedError,            with: :render_unauthorized_error
   rescue_from Errors::NotFoundError,                with: :render_not_found_error
 
   protected
 
   def render_parameter_missing_error(error)
     render(json: build_errors(:parameter_missing, error), status: :bad_request)
-  end
-
-  def render_unauthorized_error(error)
-    render(json: build_errors(:unauthorized, error), status: :unauthorized)
   end
 
   def render_not_found_error(error)

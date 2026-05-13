@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class V1::Admin::BooksController < ApplicationController
+  before_action :authenticate_admin_user!
+
   # GET /admin/books/:id
   def show
     render(json: Admin::BookSerializer.new(book))

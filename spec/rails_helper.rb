@@ -28,4 +28,7 @@ RSpec.configure do |config|
 
   # FactoryBot
   config.include FactoryBot::Syntax::Methods
+
+  # Devise
+  config.include HeadersAuthorization, type: :request
 end

@@ -3,7 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe V1::Admin::CategoriesController, type: :request do
-  let(:headers) { v1_base_headers }
+  let(:headers) { headers_authorization(v1_base_headers, user) }
+  let(:user) { create(:admin_user) }
 
   describe 'GET /admin/categories' do
     subject(:request) { get(admin_categories_path, headers: headers, params: params) }
@@ -356,11 +357,14 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
         let(:second_request) { get(admin_categories_path, headers: second_request_headers, params: params) }
 
         let(:second_request_headers) do
-          {
-            'Content-Type' => 'application/json',
-            'X-version' => 'v1',
-            'If-None-Match' => etag
-          }
+          headers_authorization(
+            {
+              'Content-Type' => 'application/json',
+              'X-version' => 'v1',
+              'If-None-Match' => etag
+            },
+            user
+          )
         end
 
         before { etag }
@@ -384,6 +388,32 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
             expect(response).to have_http_status(:ok)
             expect(response.body).to be_present
           end
+        end
+      end
+    end
+
+    context 'when error' do
+      context 'when "Unauthorized" error' do
+        let(:headers) { v1_base_headers }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 401 status code' do
+          expect(response).to have_http_status(:unauthorized)
+          expect(parsed_response).to eq(expected_body)
         end
       end
     end
@@ -445,6 +475,31 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         it 'returns a 400 status code' do
           expect(response).to have_http_status(:bad_request)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
+      context 'when "Unauthorized" error' do
+        let(:headers) { v1_base_headers }
+        let(:attributes) { { name: 'História', code: 'historia' } }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 401 status code' do
+          expect(response).to have_http_status(:unauthorized)
           expect(parsed_response).to eq(expected_body)
         end
       end
@@ -569,6 +624,33 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
         end
       end
 
+      context 'when "Unauthorized" error' do
+        let(:headers) { v1_base_headers }
+        let(:category) { create(:category, name: 'Geografia', code: 'geografia') }
+        let(:category_id) { category.id }
+        let(:attributes) { { name: 'História do Brasil', code: 'historia_brasil' } }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 401 status code' do
+          expect(response).to have_http_status(:unauthorized)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
       context 'when "Not Found" error' do
         let(:category_id) { '00000000-0000-0000-0000-000000000000' }
         let(:attributes) { { name: 'X', code: 'y' } }
@@ -661,6 +743,32 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
     end
 
     context 'when error' do
+      context 'when "Unauthorized" error' do
+        let(:headers) { v1_base_headers }
+        let!(:category) { create(:geography_category) }
+        let(:category_id) { category.id }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 401 status code' do
+          expect(response).to have_http_status(:unauthorized)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
       context 'when category has books' do
         let!(:category) { create(:geography_category) }
         let(:category_id) { category.id }

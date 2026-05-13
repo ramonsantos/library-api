@@ -3,6 +3,8 @@
 class V1::Admin::AuthorsController < ApplicationController
   include Admin::PaginatedJsonApiListing
 
+  before_action :authenticate_admin_user!
+
   # GET /admin/authors
   def index
     scope = authors_for_index

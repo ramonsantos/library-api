@@ -3,7 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe V1::Admin::BookCopiesController, type: :request do
-  let(:headers) { v1_base_headers }
+  let(:headers) { headers_authorization(v1_base_headers, user) }
+  let(:user) { create(:admin_user) }
 
   describe 'POST /admin/books/:book_id/book_copies' do
     subject(:request) { post(admin_book_book_copies_path(book_id), headers: headers, params: params.to_json) }
@@ -109,6 +110,30 @@ RSpec.describe V1::Admin::BookCopiesController, type: :request do
             expect(response).to have_http_status(:bad_request)
             expect(parsed_response).to eq(expected_body)
           end
+        end
+      end
+
+      context 'when "Unauthorized" error' do
+        let(:headers) { v1_base_headers }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 401 status code' do
+          expect(response).to have_http_status(:unauthorized)
+          expect(parsed_response).to eq(expected_body)
         end
       end
 

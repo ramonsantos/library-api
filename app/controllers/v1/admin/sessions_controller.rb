@@ -3,16 +3,6 @@
 class V1::Admin::SessionsController < Devise::SessionsController
   respond_to :json
 
-  # POST /admin/sign_in
-  def create
-    self.resource = warden.authenticate(auth_options)
-
-    raise Errors::UnauthorizedError, 'Invalid email or password' if resource.blank?
-
-    sign_in(resource_name, resource)
-    respond_with(resource)
-  end
-
   private
 
   def respond_with(_resource, _opts = {})

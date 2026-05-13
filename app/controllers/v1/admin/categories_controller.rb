@@ -3,6 +3,8 @@
 class V1::Admin::CategoriesController < ApplicationController
   include Admin::PaginatedJsonApiListing
 
+  before_action :authenticate_admin_user!
+
   # GET /admin/categories
   def index
     scope = categories_for_index

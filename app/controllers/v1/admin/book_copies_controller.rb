@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class V1::Admin::BookCopiesController < ApplicationController
+  before_action :authenticate_admin_user!
+
   # POST /admin/books/:book_id/book_copies
   def create
     book_copy = book.book_copies.create!(book_copy_params)

@@ -25,17 +25,6 @@ class ApiErrorSerializer
     ]
   end
 
-  def unauthorized
-    [
-      {
-        title: 'Unauthorized',
-        detail: 'Invalid email or password',
-        code: :unauthorized,
-        source: {}
-      }
-    ]
-  end
-
   def record_not_unique
     [
       {

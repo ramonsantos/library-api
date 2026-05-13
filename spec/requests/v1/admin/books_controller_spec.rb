@@ -3,7 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe V1::Admin::BooksController, type: :request do
-  let(:headers) { v1_base_headers }
+  let(:headers) { headers_authorization(v1_base_headers, user) }
+  let(:user) { create(:admin_user) }
 
   describe 'POST /admin/books' do
     subject(:request) { post(admin_books_path, headers: headers, params: params.to_json) }
@@ -155,6 +156,30 @@ RSpec.describe V1::Admin::BooksController, type: :request do
             expect(response).to have_http_status(:bad_request)
             expect(parsed_response).to eq(expected_body)
           end
+        end
+      end
+
+      context 'when "Unauthorized" error' do
+        let(:headers) { v1_base_headers }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 401 status code' do
+          expect(response).to have_http_status(:unauthorized)
+          expect(parsed_response).to eq(expected_body)
         end
       end
 
@@ -388,6 +413,33 @@ RSpec.describe V1::Admin::BooksController, type: :request do
     end
 
     context 'when error' do
+      context 'when "Unauthorized" error' do
+        let(:headers) { v1_base_headers }
+        let(:book_id) { book_record.id }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { book_record }
+
+        before { subject }
+
+        it 'returns a 401 status code' do
+          expect(response).to have_http_status(:unauthorized)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
       context 'when book does not exist' do
         let(:book_id) { '00000000-0000-0000-0000-000000000000' }
 
@@ -520,6 +572,35 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
       before { subject }
 
+      context 'when "Unauthorized" error' do
+        let(:headers) { v1_base_headers }
+        let(:attributes) do
+          {
+            title: 'Memórias Póstumas',
+            description: 'Obra de Machado de Assis.',
+            details: { 'pages' => 320, 'edition' => 2 }
+          }
+        end
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        it 'returns a 401 status code' do
+          expect(response).to have_http_status(:unauthorized)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
       context 'when "Bad Request" error' do
         let(:params) { { name: 'X' } }
 
@@ -604,6 +685,31 @@ RSpec.describe V1::Admin::BooksController, type: :request do
     end
 
     context 'when error' do
+      context 'when "Unauthorized" error' do
+        let(:headers) { v1_base_headers }
+        let(:book_id) { book_record.id }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 401 status code' do
+          expect(response).to have_http_status(:unauthorized)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
       context 'when book does not exist' do
         let(:book_id) { '00000000-0000-0000-0000-000000000000' }
 
