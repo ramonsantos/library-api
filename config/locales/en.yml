@@ -1,5 +1,15 @@
 en:
   api_error:
+    unsupported_media_type:
+      invalid_cover_image_type:
+        title: Unsupported media type
+        detail: The cover image must be a PNG or JPEG file.
+        code: invalid_cover_image_type
+    payload_too_large:
+      invalid_cover_image_size:
+        title: Cover image too large
+        detail: The cover image must be at most 2 MB.
+        code: invalid_cover_image_size
     record_invalid:
       blank:
         title: Attribute is required
@@ -13,3 +23,11 @@ en:
         title: Attribute too short
         detail: The attribute '%{attribute}' is too short (minimum is %{count} characters)
         code: attribute_too_short
+      invalid_cover_image_type:
+        title: Invalid cover image
+        detail: The cover image must be a PNG or JPEG file.
+        code: invalid_cover_image_type
+      invalid_cover_image_size:
+        title: Cover image too large
+        detail: The cover image must be at most 2 MB.
+        code: invalid_cover_image_size

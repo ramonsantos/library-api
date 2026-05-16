@@ -41,9 +41,6 @@ module LibraryApi
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
 
-    # Disable active storage routes
-    config.active_storage.draw_routes = false
-
     config.generators do |generator|
       generator.factory_bot(suffix: 'factory')
       generator.orm(:active_record, primary_key_type: :uuid)

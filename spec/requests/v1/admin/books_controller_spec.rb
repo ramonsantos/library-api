@@ -65,7 +65,8 @@ RSpec.describe V1::Admin::BooksController, type: :request do
               title: 'O Alienista',
               isbn: '9780000000003',
               description: nil,
-              details: { pages: 256 }
+              details: { pages: 256 },
+              cover_image_url: nil
             },
             relationships: {
               category: {
@@ -380,7 +381,8 @@ RSpec.describe V1::Admin::BooksController, type: :request do
               title: 'Dom Casmurro',
               isbn: '9780000000500',
               description: 'Romance brasileiro.',
-              details: { pages: 256 }
+              details: { pages: 256 },
+              cover_image_url: nil
             },
             relationships: {
               category: {
@@ -535,7 +537,8 @@ RSpec.describe V1::Admin::BooksController, type: :request do
               title: updated_title,
               isbn: '9780000000500',
               description: updated_description,
-              details: updated_details.deep_symbolize_keys
+              details: updated_details.deep_symbolize_keys,
+              cover_image_url: nil
             },
             relationships: {
               category: {

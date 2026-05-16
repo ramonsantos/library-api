@@ -12,4 +12,17 @@
 
 if Rails.env.development?
   AdminUser.create(email: 'admin.user@email.com', password: '123456')
+
+  category = FactoryBot.create(:category)
+  author = FactoryBot.create(:author, name: 'Maria Silva')
+
+  FactoryBot.create(
+    :book,
+    category: category,
+    title: 'Dom Casmurro',
+    description: 'Romance brasileiro.',
+    details: { 'pages' => 256 },
+    isbn: '9780000000500',
+    authors: [author]
+  )
 end

@@ -18,8 +18,13 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  config.active_storage.service = ENV.fetch('ACTIVE_STORAGE_SERVICE', 'local').to_sym
+  config.active_storage.resolve_model_to_route = :rails_storage_proxy if config.active_storage.service == :minio
+
+  Rails.application.routes.default_url_options = {
+    host: ENV.fetch('APP_HOST', 'example.com'),
+    protocol: ENV.fetch('APP_PROTOCOL', 'https')
+  }
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
   # config.assume_ssl = true

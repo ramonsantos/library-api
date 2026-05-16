@@ -280,7 +280,8 @@ paths:
         e `isbn` (obrigatórios), `description` e `details` (objeto JSON livre, opcionais); `data.relationships.category`
         é obrigatório (`data` com `type` e `id` da categoria). `data.relationships.authors` também é obrigatório e
         deve conter pelo menos um vínculo (`data` com itens `type` e `id` de autor).
-        Em caso de sucesso (`201`), o recurso retornado inclui `attributes` (`title`, `isbn`, `description`, `details`)
+        Em caso de sucesso (`201`), o recurso retornado inclui `attributes` (`title`, `isbn`, `description`, `details`,
+        `cover_image_url` — URL da capa quando existir, ou `null`)
         e `relationships` com `category` e `authors` no formato de resource linkage JSON:API.
         Requer cabeçalho `X-Version: v1`.
       operationId: createAdminBook
@@ -335,6 +336,7 @@ paths:
                         description: null
                         details:
                           pages: 256
+                        cover_image_url: null
                       relationships:
                         category:
                           data:
@@ -430,7 +432,8 @@ paths:
       summary: Obtém um livro
       description: |
         Retorna o livro identificado por `id` no formato JSON:API (`data`, atributos e relacionamentos
-        com categoria e autores). Requer cabeçalho `X-Version: v1`.
+        com categoria e autores). Os atributos incluem `cover_image_url` (URL da capa ou `null` se não houver imagem).
+        Requer cabeçalho `X-Version: v1`.
       operationId: showAdminBook
       parameters:
         - $ref: '#/components/parameters/XVersion'
@@ -454,6 +457,7 @@ paths:
                         details:
                           pages: 320
                           edition: 2
+                        cover_image_url: null
                       relationships:
                         category:
                           data:
@@ -529,6 +533,7 @@ paths:
                         details:
                           pages: 320
                           edition: 2
+                        cover_image_url: null
                       relationships:
                         category:
                           data:
@@ -603,6 +608,137 @@ paths:
                         detail: The Book with the given id was not found
                         code: resource_not_found
                         source: {}
+
+  /admin/books/{book_id}/cover:
+    parameters:
+      - $ref: '#/components/parameters/BookCopyBookId'
+
+    put:
+      tags:
+        - books
+      summary: Envia a imagem de capa do livro
+      description: |
+        Envia um arquivo de imagem (`multipart/form-data`, campo de formulário `cover`) para ser usado como capa
+        do livro identificado por `book_id` na URL. São aceitos apenas PNG e JPEG; o tamanho máximo do arquivo é 2 MB.
+        Em caso de sucesso (`200`), a resposta segue o mesmo formato JSON:API de um livro (`data` com atributos e
+        relacionamentos); o atributo `cover_image_url` contém uma URL absoluta desta API para obter a imagem
+        (autenticação conforme a política vigente para leitura de blobs).
+        Requer cabeçalho `X-Version: v1`.
+      operationId: uploadAdminBookCover
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - cover
+              properties:
+                cover:
+                  type: string
+                  format: binary
+                  description: Arquivo de imagem PNG ou JPEG (máximo 2 MB).
+      responses:
+        '200':
+          description: Capa atualizada; corpo com o livro atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookCreatedResponse'
+              examples:
+                default:
+                  summary: Livro com capa
+                  value:
+                    data:
+                      id: 550e8400-e29b-41d4-a716-446655440003
+                      type: book
+                      attributes:
+                        title: Memórias Póstumas
+                        isbn: '9780000000003'
+                        description: Obra de Machado de Assis.
+                        details:
+                          pages: 320
+                          edition: 2
+                        cover_image_url: http://localhost:3000/rails/active_storage/blobs/proxy/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBBdyIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--cafebabe/capa.png
+                      relationships:
+                        category:
+                          data:
+                            type: category
+                            id: 550e8400-e29b-41d4-a716-446655440000
+                        authors:
+                          data:
+                            - type: author
+                              id: 550e8400-e29b-41d4-a716-446655440001
+        '400':
+          description: Requisição inválida — arquivo ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                coverMissing:
+                  summary: Campo cover ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'cover' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/cover
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+        '404':
+          description: Livro não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                notFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Book with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '415':
+          description: Tipo de arquivo não suportado — não é PNG nem JPEG
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                invalidType:
+                  summary: Tipo de imagem não permitido
+                  value:
+                    errors:
+                      - title: Unsupported media type
+                        detail: The cover image must be a PNG or JPEG file.
+                        code: invalid_cover_image_type
+                        source:
+                          pointer: /data/attributes/cover_image
+        '413':
+          description: Arquivo acima do tamanho máximo permitido (2 MB)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                tooLarge:
+                  summary: Arquivo acima de 2 MB
+                  value:
+                    errors:
+                      - title: Cover image too large
+                        detail: The cover image must be at most 2 MB.
+                        code: invalid_cover_image_size
+                        source:
+                          pointer: /data/attributes/cover_image
 
   /admin/books/{book_id}/book_copies:
     parameters:
@@ -1853,6 +1989,11 @@ components:
                 details:
                   type: object
                   additionalProperties: true
+                cover_image_url:
+                  type: string
+                  nullable: true
+                  description: URL absoluta para obter a imagem de capa quando existir; caso contrário, `null`.
+                  example: http://localhost:3000/rails/active_storage/blobs/proxy/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBWZz09IiwiZXhwIjpudWxsLCJwdXIiOiJibG9iX2lkIn19--deadbeef/capa.png
             relationships:
               type: object
               required:
