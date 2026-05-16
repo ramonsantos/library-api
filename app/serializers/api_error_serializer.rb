@@ -80,6 +80,14 @@ class ApiErrorSerializer
     ]
   end
 
+  def unsupported_media_type
+    build_api_error('unsupported_media_type')
+  end
+
+  def payload_too_large
+    build_api_error('payload_too_large')
+  end
+
   def build_detail(record, error, type = nil)
     I18n.t(
       "api_error.record_invalid.#{type || error.type}.detail",
@@ -99,5 +107,16 @@ class ApiErrorSerializer
     return '/data/relationships'   if attribute == :relationships
 
     "/data/attributes/#{attribute}"
+  end
+
+  def build_api_error(namespace)
+    [
+      {
+        title: I18n.t("api_error.#{namespace}.#{error.error_code}.title"),
+        detail: I18n.t("api_error.#{namespace}.#{error.error_code}.detail"),
+        code: I18n.t("api_error.#{namespace}.#{error.error_code}.code"),
+        source: { pointer: build_source_pointer(error.attribute) }
+      }
+    ]
   end
 end

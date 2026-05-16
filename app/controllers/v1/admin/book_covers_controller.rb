@@ -4,22 +4,8 @@ class V1::Admin::BookCoversController < ApplicationController
   before_action :authenticate_admin_user!
 
   def update
-    unless allowed_cover_content_type?(cover_file)
-      render(
-        json: {
-          errors: [
-            {
-              title: 'Unsupported media type',
-              detail: I18n.t('api_error.record_invalid.invalid_cover_image_type.detail'),
-              code: 'invalid_cover_image_type',
-              source: { pointer: '/data/attributes/cover_image' }
-            }
-          ]
-        },
-        status: :unsupported_media_type
-      )
-      return
-    end
+    ensure_acceptable_cover_content_type!
+    ensure_acceptable_cover_size!
 
     book.cover_image.attach(cover_file)
     book.save!
@@ -41,6 +27,18 @@ class V1::Admin::BookCoversController < ApplicationController
 
   def cover_file
     params.require(:cover)
+  end
+
+  def ensure_acceptable_cover_content_type!
+    return if allowed_cover_content_type?(cover_file)
+
+    raise Errors::UnsupportedMediaTypeError
+  end
+
+  def ensure_acceptable_cover_size!
+    return if cover_file.size <= BookCoverImageSizeValidator::MAX_BOOK_COVER_IMAGE_BYTES
+
+    raise Errors::PayloadTooLargeError
   end
 
   def allowed_cover_content_type?(file)

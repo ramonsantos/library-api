@@ -97,10 +97,10 @@ RSpec.describe V1::Admin::BookCoversController, type: :request do
         ]
       end
 
-      it 'returns unprocessable content' do
+      it 'returns payload too large' do
         request
 
-        expect(response).to have_http_status(:unprocessable_content)
+        expect(response).to have_http_status(:content_too_large)
         expect(parsed_response[:errors]).to eq(expected_errors)
       end
     end
