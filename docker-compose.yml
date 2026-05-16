@@ -14,6 +14,33 @@ services:
       POSTGRES_PASSWORD: postgres
       PGDATA: /data/postgres
 
+  minio:
+    image: minio/minio:latest
+    container_name: library_api_minio
+    command: server /data --console-address ":9001"
+    ports:
+    - "9000:9000"
+    - "9001:9001"
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+    - minio_data:/data
+
+  minio_init:
+    image: minio/mc:latest
+    depends_on:
+    - minio
+    restart: "no"
+    entrypoint:
+    - /bin/sh
+    - -c
+    - |
+      until mc alias set myminio http://minio:9000 minioadmin minioadmin 2>/dev/null; do sleep 1; done
+      mc mb myminio/library-api --ignore-existing
+      exit 0
+
   app:
     build:
       context: .
@@ -26,8 +53,19 @@ services:
       BUNDLE_GEMFILE: /app/Gemfile
       DATABASE_HOST: database
       PORT: 3000
+      ACTIVE_STORAGE_SERVICE: minio
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY_ID: minioadmin
+      MINIO_SECRET_ACCESS_KEY: minioadmin
+      MINIO_BUCKET: library-api
+      APP_DEFAULT_HOST: localhost
+      APP_DEFAULT_PORT: "3000"
+      APP_DEFAULT_PROTOCOL: http
     depends_on:
-      - database
+      database:
+        condition: service_started
+      minio_init:
+        condition: service_completed_successfully
     ports:
       - "3000:3000"
     command: bin/rails s --port 3000 --binding 0.0.0.0 -P /dev/null
@@ -50,3 +88,4 @@ services:
 volumes:
   database:
   bundle:
+  minio_data:

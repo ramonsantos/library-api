@@ -36,8 +36,15 @@ Rails.application.configure do
   # Change to :null_store to avoid any caching.
   config.cache_store = :memory_store
 
-  # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  # Active Storage: local disk by default; set ACTIVE_STORAGE_SERVICE=minio for MinIO (see docker-compose).
+  config.active_storage.service = ENV.fetch('ACTIVE_STORAGE_SERVICE', 'local').to_sym
+  config.active_storage.resolve_model_to_route = :rails_storage_proxy if config.active_storage.service == :minio
+
+  Rails.application.routes.default_url_options = {
+    host: ENV.fetch('APP_DEFAULT_HOST', 'localhost'),
+    port: ENV.fetch('APP_DEFAULT_PORT', '3000'),
+    protocol: ENV.fetch('APP_DEFAULT_PROTOCOL', 'http')
+  }
 
   # Don't care if the mailer can't send.
   config.action_mailer.raise_delivery_errors = false

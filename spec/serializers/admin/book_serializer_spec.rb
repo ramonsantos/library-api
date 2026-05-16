@@ -21,6 +21,10 @@ RSpec.describe Admin::BookSerializer, type: :serializer do
     )
   end
 
+  let(:expected_cover_url) do
+    Rails.application.routes.url_helpers.rails_blob_url(book.reload.cover_image, only_path: false)
+  end
+
   let(:expected_hash) do
     {
       data: {
@@ -30,7 +34,8 @@ RSpec.describe Admin::BookSerializer, type: :serializer do
           title: 'Memórias Póstumas',
           isbn: '9780000000001',
           description: 'Obra de Machado de Assis.',
-          details: { 'pages' => 200 }
+          details: { 'pages' => 200 },
+          cover_image_url: expected_cover_url
         },
         relationships: {
           category: {
@@ -52,9 +57,17 @@ RSpec.describe Admin::BookSerializer, type: :serializer do
             ]
           }
         }
-
       }
     }
+  end
+
+  before do
+    book.cover_image.attach(
+      io: Rails.root.join('spec/fixtures/files/test_cover.png').open,
+      filename: 'cover.png',
+      content_type: 'image/png'
+    )
+    book.save!
   end
 
   describe '#serializable_hash' do
