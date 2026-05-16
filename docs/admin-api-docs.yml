@@ -15,6 +15,8 @@ tags:
     description: Categorias
   - name: session
     description: Sessão do administrador
+  - name: readers
+    description: Leitores
 
 servers:
   - url: http://localhost:3000
@@ -994,6 +996,101 @@ paths:
                         code: resource_has_dependent_books
                         source: {}
 
+  /admin/readers:
+    post:
+      tags:
+        - readers
+      summary: Cadastra um leitor
+      description: |
+        Cria um leitor com nome, e-mail, CPF e número do cartão (identificador UUID do cartão físico ou virtual).
+        O corpo segue JSON:API (`data` com `type` e `attributes`). Requer cabeçalho `X-Version: v1` e token de administrador.
+      operationId: createAdminReader
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReaderRequest'
+            examples:
+              default:
+                summary: Corpo válido
+                value:
+                  data:
+                    type: reader
+                    attributes:
+                      name: João da Silva
+                      email: joao.silva@example.com
+                      cpf: '88073706032'
+                      card_number: 550e8400-e29b-41d4-a716-446655440000
+      responses:
+        '201':
+          description: Leitor cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReaderCreatedResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 660e8400-e29b-41d4-a716-446655440001
+                      type: reader
+                      attributes:
+                        name: João da Silva
+                        email: joao.silva@example.com
+                        cpf: '88073706032'
+                        card_number: 550e8400-e29b-41d4-a716-446655440000
+        '400':
+          description: Requisição inválida — estrutura do JSON ausente ou incorreta (ex. falta de `data`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                missingData:
+                  summary: Atributo raiz `data` ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'data' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data
+        '409':
+          description: Conflito — e-mail, CPF ou número do cartão já cadastrado para outro leitor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                duplicateEmail:
+                  summary: E-mail já em uso
+                  value:
+                    errors:
+                      - title: Resource already exists
+                        detail: This Reader already exists
+                        code: resource_already_exists
+                        source: {}
+        '422':
+          description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                blankName:
+                  summary: Nome em branco
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'name' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/name
+
   /admin/categories/{id}:
     parameters:
       - $ref: '#/components/parameters/CategoryId'
@@ -1408,6 +1505,80 @@ components:
 
     AuthorResponse:
       $ref: '#/components/schemas/AuthorCreatedResponse'
+
+    CreateReaderRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - attributes
+          properties:
+            type:
+              type: string
+              example: reader
+            attributes:
+              type: object
+              required:
+                - name
+                - email
+                - cpf
+                - card_number
+              properties:
+                name:
+                  type: string
+                  example: João da Silva
+                email:
+                  type: string
+                  format: email
+                  example: joao.silva@example.com
+                cpf:
+                  type: string
+                  example: '88073706032'
+                card_number:
+                  type: string
+                  format: uuid
+                  description: Identificador do cartão do leitor (UUID)
+
+    ReaderCreatedResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - id
+            - type
+            - attributes
+          properties:
+            id:
+              type: string
+              format: uuid
+              description: Identificador do leitor
+            type:
+              type: string
+              example: reader
+            attributes:
+              type: object
+              required:
+                - name
+                - email
+                - cpf
+                - card_number
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                cpf:
+                  type: string
+                card_number:
+                  type: string
+                  format: uuid
 
     AuthorListResponse:
       type: object

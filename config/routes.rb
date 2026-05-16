@@ -24,6 +24,8 @@ Rails.application.routes.draw do
       end
 
       resources :categories, only: [:create, :destroy, :index, :update]
+
+      resources :readers, only: [:create]
     end
 
     namespace :reader do
