@@ -45,6 +45,6 @@ class V1::Admin::BookCoversController < ApplicationController
 
   def allowed_cover_content_type?(file)
     type = Marcel::MimeType.for(Pathname.new(file.path), name: file.original_filename) || file.content_type
-    Book::ALLOWED_COVER_IMAGE_TYPES.include?(type.to_s)
+    BookCoverImageContentTypeValidator::ALLOWED_BOOK_COVER_IMAGE_TYPES.include?(type.to_s)
   end
 end
