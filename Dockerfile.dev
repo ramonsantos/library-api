@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Development image for docker-compose `app` service (hot-reload via bind mount).
 
-ARG RUBY_VERSION=4.0.2
+ARG RUBY_VERSION=4.0.4
 FROM docker.io/library/ruby:${RUBY_VERSION}-slim
 
 WORKDIR /app

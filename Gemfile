@@ -9,14 +9,14 @@ gem 'rails', '8.1.3'
 gem 'pg', '1.6.3'
 
 # Use the Puma web server [https://github.com/puma/puma]
-gem 'puma', '8.0.0'
+gem 'puma', '8.0.1'
 
 # Use the database-backed adapters for Rails.cache and Active Job
 gem 'solid_cache', '1.0.10'
 gem 'solid_queue', '1.4.0'
 
 # Reduces boot times through caching; required in config/boot.rb
-gem 'bootsnap', '1.23.0', require: false
+gem 'bootsnap', '1.24.4', require: false
 
 # Deploy this application anywhere as a Docker container [https://kamal-deploy.org]
 gem 'kamal', '2.11.0', require: false
@@ -41,7 +41,7 @@ gem 'versionist', '2.0.1'
 gem 'jsonapi-serializer', '2.2.0'
 
 # Use Pagy to paginate data
-gem 'pagy', '43.5.3'
+gem 'pagy', '43.5.4'
 
 # Use Devise to manage authentication
 gem 'devise', '5.0.4'
@@ -60,7 +60,7 @@ group :development do
   gem 'brakeman',              '8.0.4',  require: false
   gem 'bundler-audit',         '0.9.3',  require: false
   gem 'reek',                  '6.5.0',  require: false
-  gem 'rubocop',               '1.86.1', require: false
+  gem 'rubocop',               '1.86.2', require: false
   gem 'rubocop-factory_bot',   '2.28.0', require: false
   gem 'rubocop-performance',   '1.26.1', require: false
   gem 'rubocop-rails',         '2.34.3', require: false
