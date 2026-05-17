@@ -23,27 +23,22 @@ RSpec.describe Reader, type: :model do
       it { is_expected.to validate_uniqueness_of(:card_number).case_insensitive }
     end
 
-    context 'when current_borrowed_book_ids size limit' do
-      let(:borrowed_ids) do
-        [
-          '11111111-1111-4111-8111-111111111111',
-          '22222222-2222-4222-8222-222222222222',
-          '33333333-3333-4333-8333-333333333333',
-          '44444444-4444-4444-8444-444444444444'
-        ]
-      end
+    context 'when custom validators' do
+      context 'when MaxBorrowedBooksValidator' do
+        let(:reader) { build(:reader, current_borrowed_book_ids: borrowed_ids) }
 
-      let(:reader) do
-        build(
-          :reader,
-          email: 'borrow@example.com',
-          current_borrowed_book_ids: borrowed_ids
-        )
-      end
+        let(:borrowed_ids) do
+          [
+            '11111111-1111-4111-8111-111111111111',
+            '22222222-2222-4222-8222-222222222222',
+            '33333333-3333-4333-8333-333333333333',
+            '44444444-4444-4444-8444-444444444444'
+          ]
+        end
 
-      it 'is invalid when there are more than three ids' do
-        expect(reader).not_to be_valid
-        expect(reader.errors[:current_borrowed_book_ids]).to include('cannot have more than 3 items')
+        before { reader.validate }
+
+        it { expect(reader.errors.of_kind?(:current_borrowed_book_ids, :too_many_borrowed_books)).to be(true) }
       end
     end
   end

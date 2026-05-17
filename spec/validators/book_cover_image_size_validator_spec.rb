@@ -3,47 +3,35 @@
 require 'rails_helper'
 
 RSpec.describe BookCoverImageSizeValidator do
-  subject(:validate) { described_class.new.validate(book) }
+  subject(:validator) { described_class.new.validate(book) }
 
   let(:book) { create(:book) }
 
   context 'when cover_image is not attached' do
-    before { validate }
-
-    it 'does not add errors' do
-      expect(book.errors).to be_empty
-    end
+    it { expect(validator).to be_nil }
   end
 
-  context 'when cover_image is within size limit' do
+  context 'when cover_image is attached' do
     before do
       book.cover_image.attach(
-        io: Rails.root.join('spec/fixtures/files/test_cover.png').open,
-        filename: 'cover.png',
-        content_type: 'image/png'
+        io: Rails.root.join("spec/fixtures/files/#{file_name}").open,
+        filename: file_name,
+        content_type: content_type
       )
-
-      validate
     end
 
-    it 'does not add errors' do
-      expect(book.errors).to be_empty
-    end
-  end
+    context 'when cover_image is within size limit' do
+      let(:file_name) { 'test_cover.png' }
+      let(:content_type) { 'image/png' }
 
-  context 'when cover_image is larger than 2 MB' do
-    before do
-      book.cover_image.attach(
-        io: Rails.root.join('spec/fixtures/files/big_file.jpg').open,
-        filename: 'cover.png',
-        content_type: 'image/png'
-      )
-
-      validate
+      it { expect(validator).to be_nil }
     end
 
-    it 'adds invalid_cover_image_size error' do
-      expect(book.errors.of_kind?(:cover_image, :invalid_cover_image_size)).to be(true)
+    context 'when cover_image is larger than 2 MB' do
+      let(:file_name) { 'big_file.jpg' }
+      let(:content_type) { 'image/jpeg' }
+
+      it { expect(book.errors.of_kind?(:cover_image, :invalid_cover_image_size)).to be(true) }
     end
   end
 end

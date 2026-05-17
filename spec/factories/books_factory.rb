@@ -7,6 +7,7 @@ FactoryBot.define do
     title { 'Dom Casmurro' }
     description { 'Romance brasileiro.' }
     details { { 'pages' => 256, 'language' => 'pt-BR' } }
+
     category
 
     before(:create) do |book|

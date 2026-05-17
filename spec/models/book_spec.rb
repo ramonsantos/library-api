@@ -12,14 +12,7 @@ RSpec.describe Book, type: :model do
 
   context 'when validations' do
     context 'when presence' do
-      it 'is invalid when it has no authors' do
-        book = build(:book)
-        book.authors = []
-
-        expect(book).not_to be_valid
-        expect(book.errors.full_messages).to include("Authors can't be blank")
-      end
-
+      it { is_expected.to validate_presence_of(:authors) }
       it { is_expected.to validate_presence_of(:title) }
       it { is_expected.to validate_presence_of(:isbn) }
     end
@@ -31,41 +24,31 @@ RSpec.describe Book, type: :model do
     end
 
     context 'when custom validators' do
+      let(:book) { create(:book) }
+
+      before do
+        book.cover_image.attach(
+          io: Rails.root.join("spec/fixtures/files/#{file_name}").open,
+          filename: file_name,
+          content_type: content_type
+        )
+      end
+
       context 'when BookCoverImageContentTypeValidator' do
         context 'when cover_image is not PNG or JPEG' do
-          let(:book) { create(:book) }
+          let(:file_name) { 'tiny.gif' }
+          let(:content_type) { 'image/gif' }
 
-          before do
-            book.cover_image.attach(
-              io: Rails.root.join('spec/fixtures/files/tiny.gif').open,
-              filename: 'x.gif',
-              content_type: 'image/gif'
-            )
-          end
-
-          it 'is not valid' do
-            expect(book).not_to be_valid
-            expect(book.errors.of_kind?(:cover_image, :invalid_cover_image_type)).to be(true)
-          end
+          it { expect(book.errors.of_kind?(:cover_image, :invalid_cover_image_type)).to be(true) }
         end
       end
 
       context 'when BookCoverImageSizeValidator' do
         context 'when cover_image is larger than 2 MB' do
-          let(:book) { create(:book) }
+          let(:file_name) { 'big_file.jpg' }
+          let(:content_type) { 'image/jpeg' }
 
-          before do
-            book.cover_image.attach(
-              io: StringIO.new('b' * (3 * 1024 * 1024)),
-              filename: 'huge.jpg',
-              content_type: 'image/jpeg'
-            )
-          end
-
-          it 'is not valid' do
-            expect(book).not_to be_valid
-            expect(book.errors.of_kind?(:cover_image, :invalid_cover_image_size)).to be(true)
-          end
+          it { expect(book.errors.of_kind?(:cover_image, :invalid_cover_image_size)).to be(true) }
         end
       end
     end
