@@ -92,11 +92,10 @@ RSpec.describe V1::Admin::BooksController, type: :request do
         }
       end
 
-      it 'creates a new book linked to the authors' do
+      it do
         expect { request }.to change(Book, :count).from(0).to(1)
 
-        expect(response).to have_http_status(:created)
-        expect(parsed_response).to eq(expected_body)
+        expect(response).to be_correct_response(:created, expected_body)
       end
     end
 
@@ -122,10 +121,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
           before { subject }
 
-          it 'returns a 400 status code' do
-            expect(response).to have_http_status(:bad_request)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:bad_request, expected_body) }
         end
 
         context 'when the relationships block is missing' do
@@ -153,10 +149,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
           before { subject }
 
-          it 'returns a 400 status code' do
-            expect(response).to have_http_status(:bad_request)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:bad_request, expected_body) }
         end
       end
 
@@ -178,10 +171,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
       context 'when "Not Found" error' do
@@ -207,10 +197,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
           before { subject }
 
-          it 'returns a 404 status code' do
-            expect(response).to have_http_status(:not_found)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:not_found, expected_body) }
         end
 
         context 'when an author id does not exist' do
@@ -238,10 +225,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
           before { subject }
 
-          it 'returns a 404 status code' do
-            expect(response).to have_http_status(:not_found)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:not_found, expected_body) }
         end
       end
 
@@ -272,10 +256,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
             }
           end
 
-          it 'returns a 409 status code' do
-            expect(response).to have_http_status(:conflict)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:conflict, expected_body) }
         end
       end
 
@@ -404,14 +385,12 @@ RSpec.describe V1::Admin::BooksController, type: :request do
         }
       end
 
-      before { book_record }
-
-      it 'returns the book' do
+      before do
+        book_record
         request
-
-        expect(response).to have_http_status(:ok)
-        expect(parsed_response).to eq(expected_body)
       end
+
+      it { expect(response).to be_correct_response(:ok, expected_body) }
     end
 
     context 'when error' do
@@ -436,10 +415,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
       context 'when book does not exist' do
@@ -460,10 +436,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
         before { subject }
 
-        it 'returns a 404 status code' do
-          expect(response).to have_http_status(:not_found)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:not_found, expected_body) }
       end
     end
   end
@@ -562,11 +535,10 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
       before { book_record }
 
-      it 'updates the book' do
+      it do
         expect { request }.to change(fetch_attributes_proc, :call).from(initial_values).to(updated_values)
 
-        expect(response).to have_http_status(:ok)
-        expect(parsed_response).to eq(expected_body)
+        expect(response).to be_correct_response(:ok, expected_body)
       end
     end
 
@@ -598,10 +570,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
           }
         end
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
       context 'when "Bad Request" error' do
@@ -620,10 +589,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
           ]
         end
 
-        it 'returns a 400 status code' do
-          expect(response).to have_http_status(:bad_request)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:bad_request, expected_body) }
       end
 
       context 'when "Not Found" error' do
@@ -641,10 +607,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
           ]
         end
 
-        it 'returns a 404 status code' do
-          expect(response).to have_http_status(:not_found)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:not_found, expected_body) }
       end
 
       context 'when "Unprocessable Content" error' do
@@ -661,7 +624,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
           ]
         end
 
-        it 'returns a 422 status code' do
+        it do
           expect(response).to have_http_status(:unprocessable_content)
           expect(parsed_response[:errors]).to eq(expected_errors)
         end
@@ -677,7 +640,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
     context 'when success' do
       let(:book_id) { book_record.id }
 
-      it 'removes the book' do
+      it do
         expect { request }.to change(Book, :count).by(-1).and(
           change(BookAuthor, :count).by(-1)
         )
@@ -707,10 +670,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
       context 'when book does not exist' do
@@ -731,10 +691,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
         before { subject }
 
-        it 'returns a 404 status code' do
-          expect(response).to have_http_status(:not_found)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:not_found, expected_body) }
       end
     end
   end

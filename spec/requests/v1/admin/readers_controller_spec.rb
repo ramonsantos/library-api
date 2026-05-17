@@ -48,8 +48,7 @@ RSpec.describe V1::Admin::ReadersController, type: :request do
       it 'creates a new reader' do
         expect { request }.to change(Reader, :count).from(0).to(1)
 
-        expect(response).to have_http_status(:created)
-        expect(parsed_response).to eq(expected_body)
+        expect(response).to be_correct_response(:created, expected_body)
       end
     end
 
@@ -74,10 +73,7 @@ RSpec.describe V1::Admin::ReadersController, type: :request do
 
         before { subject }
 
-        it 'returns a 400 status code' do
-          expect(response).to have_http_status(:bad_request)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:bad_request, expected_body) }
       end
 
       context 'when "Unauthorized" error' do
@@ -107,10 +103,7 @@ RSpec.describe V1::Admin::ReadersController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
       context 'when "Conflict" error' do
@@ -141,10 +134,7 @@ RSpec.describe V1::Admin::ReadersController, type: :request do
           subject
         end
 
-        it 'returns a 409 status code' do
-          expect(response).to have_http_status(:conflict)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:conflict, expected_body) }
       end
 
       context 'when "Unprocessable Content" error' do

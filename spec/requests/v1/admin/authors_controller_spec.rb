@@ -43,9 +43,8 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
       before { subject }
 
-      it 'returns an empty list with metadata and links' do
-        expect(response).to have_http_status(:ok)
-        expect(parsed_response).to eq(expected_body)
+      it do
+        expect(response).to be_correct_response(:ok, expected_body)
         expect(response.headers['ETag']).to be_present
       end
     end
@@ -107,9 +106,8 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
           }
         end
 
-        it 'returns the authors with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
+        it do
+          expect(response).to be_correct_response(:ok, expected_body)
           expect(response.headers['ETag']).to be_present
         end
       end
@@ -149,10 +147,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
             }
           end
 
-          it 'returns the authors with metadata and links' do
-            expect(response).to have_http_status(:ok)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:ok, expected_body) }
         end
 
         context 'when last page' do
@@ -182,10 +177,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
             }
           end
 
-          it 'returns the remaining authors with metadata and links' do
-            expect(response).to have_http_status(:ok)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:ok, expected_body) }
         end
 
         context 'when blank page' do
@@ -204,10 +196,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
             }
           end
 
-          it 'returns an empty data array and pagination metadata for an out-of-range page' do
-            expect(response).to have_http_status(:ok)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:ok, expected_body) }
         end
       end
 
@@ -233,10 +222,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
           }
         end
 
-        it 'returns only authors matching the name prefix with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with sorting params' do
@@ -284,10 +270,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
             }
           end
 
-          it 'returns authors ordered by name descending with metadata and links' do
-            expect(response).to have_http_status(:ok)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:ok, expected_body) }
         end
 
         context 'when ascending by name' do
@@ -332,10 +315,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
             }
           end
 
-          it 'returns authors ordered by name ascending with metadata and links' do
-            expect(response).to have_http_status(:ok)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:ok, expected_body) }
         end
       end
 
@@ -361,10 +341,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
           }
         end
 
-        it 'returns the second page of filtered authors with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with pagination and sorting params' do
@@ -394,10 +371,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
           }
         end
 
-        it 'returns the second page using name descending with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with filtering and sorting params' do
@@ -432,10 +406,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
           }
         end
 
-        it 'returns filtered authors ordered by name descending with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with pagination, filtering and sorting params' do
@@ -460,10 +431,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
           }
         end
 
-        it 'returns the second page of filtered results using name descending with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'when using ETag and If-None-Match' do
@@ -526,10 +494,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
     end
   end
@@ -569,11 +534,10 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
         }
       end
 
-      it 'creates a new author' do
+      it do
         expect { request }.to change(Author, :count).from(0).to(1)
 
-        expect(response).to have_http_status(:created)
-        expect(parsed_response).to eq(expected_body)
+        expect(response).to be_correct_response(:created, expected_body)
       end
     end
 
@@ -598,10 +562,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         before { subject }
 
-        it 'returns a 400 status code' do
-          expect(response).to have_http_status(:bad_request)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:bad_request, expected_body) }
       end
 
       context 'when "Unauthorized" error' do
@@ -629,10 +590,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
       context 'when "Unprocessable Content" error' do
@@ -703,11 +661,10 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
         }
       end
 
-      it 'updates the author' do
+      it do
         expect { request }.to change(fetch_attributes_proc, :call).from(initial_attribute_values).to(updated_attribute_values)
 
-        expect(response).to have_http_status(:ok)
-        expect(parsed_response).to eq(expected_body)
+        expect(response).to be_correct_response(:ok, expected_body)
       end
     end
 
@@ -734,10 +691,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         before { subject }
 
-        it 'returns a 400 status code' do
-          expect(response).to have_http_status(:bad_request)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:bad_request, expected_body) }
       end
 
       context 'when "Unauthorized" error' do
@@ -761,10 +715,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
       context 'when "Not Found" error' do
@@ -784,10 +735,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         before { subject }
 
-        it 'returns a 404 status code' do
-          expect(response).to have_http_status(:not_found)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:not_found, expected_body) }
       end
 
       context 'when "Unprocessable Content" error' do
@@ -808,7 +756,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         before { subject }
 
-        it 'returns a 422 status code' do
+        it do
           expect(response).to have_http_status(:unprocessable_content)
           expect(parsed_response[:errors]).to eq(expected_errors)
         end
@@ -852,10 +800,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
       context 'when author has books' do
@@ -879,11 +824,10 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
           book.authors << author
         end
 
-        it 'returns unprocessable content and does not remove the author' do
+        it do
           expect { request }.not_to change(Author, :count)
 
-          expect(response).to have_http_status(:unprocessable_content)
-          expect(parsed_response).to eq(expected_body)
+          expect(response).to be_correct_response(:unprocessable_content, expected_body)
         end
       end
 
@@ -905,10 +849,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         before { subject }
 
-        it 'returns a 404 status code' do
-          expect(response).to have_http_status(:not_found)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:not_found, expected_body) }
       end
     end
   end

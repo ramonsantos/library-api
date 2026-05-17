@@ -40,9 +40,8 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
       before { subject }
 
-      it 'returns an empty list with metadata and links' do
-        expect(response).to have_http_status(:ok)
-        expect(parsed_response).to eq(expected_body)
+      it do
+        expect(response).to be_correct_response(:ok, expected_body)
         expect(response.headers['ETag']).to be_present
       end
     end
@@ -84,9 +83,8 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
           }
         end
 
-        it 'returns the categories with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
+        it do
+          expect(response).to be_correct_response(:ok, expected_body)
           expect(response.headers['ETag']).to be_present
         end
       end
@@ -114,10 +112,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
             }
           end
 
-          it 'returns the categories with metadata and links' do
-            expect(response).to have_http_status(:ok)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:ok, expected_body) }
         end
 
         context 'when last page' do
@@ -139,10 +134,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
             }
           end
 
-          it 'returns the remaining categories with metadata and links' do
-            expect(response).to have_http_status(:ok)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:ok, expected_body) }
         end
 
         context 'when blank page' do
@@ -161,10 +153,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
             }
           end
 
-          it 'returns an empty data array and pagination metadata for an out-of-range page' do
-            expect(response).to have_http_status(:ok)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:ok, expected_body) }
         end
       end
 
@@ -186,10 +175,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
           }
         end
 
-        it 'returns only categories matching the name prefix with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with sorting params' do
@@ -217,10 +203,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
             }
           end
 
-          it 'returns categories ordered by name descending with metadata and links' do
-            expect(response).to have_http_status(:ok)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:ok, expected_body) }
         end
 
         context 'when ascending by name' do
@@ -245,10 +228,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
             }
           end
 
-          it 'returns categories ordered by name ascending with metadata and links' do
-            expect(response).to have_http_status(:ok)
-            expect(parsed_response).to eq(expected_body)
-          end
+          it { expect(response).to be_correct_response(:ok, expected_body) }
         end
       end
 
@@ -270,10 +250,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
           }
         end
 
-        it 'returns the second page of filtered categories with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with pagination and sorting params' do
@@ -295,10 +272,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
           }
         end
 
-        it 'returns the second page using name descending with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with filtering and sorting params' do
@@ -321,10 +295,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
           }
         end
 
-        it 'returns filtered categories ordered by name descending with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with pagination, filtering and sorting params' do
@@ -345,10 +316,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
           }
         end
 
-        it 'returns the second page of filtered results using name descending with metadata and links' do
-          expect(response).to have_http_status(:ok)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'when using ETag and If-None-Match' do
@@ -372,7 +340,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
         context 'when If-None-Match matches the current list' do
           before { second_request }
 
-          it 'returns not modified with an empty body' do
+          it do
             expect(response).to have_http_status(:not_modified)
             expect(response.body).to eq('')
           end
@@ -384,7 +352,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
             second_request
           end
 
-          it 'returns ok with a non-empty JSON body' do
+          it do
             expect(response).to have_http_status(:ok)
             expect(response.body).to be_present
           end
@@ -411,10 +379,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
     end
   end
@@ -444,11 +409,10 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
         }
       end
 
-      it 'creates a new category' do
+      it do
         expect { request }.to change(Category, :count).from(0).to(1)
 
-        expect(response).to have_http_status(:created)
-        expect(parsed_response).to eq(expected_body)
+        expect(response).to be_correct_response(:created, expected_body)
       end
     end
 
@@ -473,10 +437,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         before { subject }
 
-        it 'returns a 400 status code' do
-          expect(response).to have_http_status(:bad_request)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:bad_request, expected_body) }
       end
 
       context 'when "Unauthorized" error' do
@@ -498,10 +459,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
       context 'when "Conflict" error' do
@@ -523,10 +481,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
           subject
         end
 
-        it 'returns a 409 status code' do
-          expect(response).to have_http_status(:conflict)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:conflict, expected_body) }
       end
 
       context 'when "Unprocessable Content" error' do
@@ -545,7 +500,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         before { subject }
 
-        it 'returns a 422 status code' do
+        it do
           expect(response).to have_http_status(:unprocessable_content)
           expect(parsed_response[:errors]).to match_array(expected_errors)
         end
@@ -587,11 +542,10 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
         }
       end
 
-      it 'updates the category' do
+      it do
         expect { request }.to change(fetch_attributes_proc, :call).from(initial_attribute_values).to(updated_attribute_values)
 
-        expect(response).to have_http_status(:ok)
-        expect(parsed_response).to eq(expected_body)
+        expect(response).to be_correct_response(:ok, expected_body)
       end
     end
 
@@ -618,10 +572,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         before { subject }
 
-        it 'returns a 400 status code' do
-          expect(response).to have_http_status(:bad_request)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:bad_request, expected_body) }
       end
 
       context 'when "Unauthorized" error' do
@@ -645,10 +596,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
       context 'when "Not Found" error' do
@@ -668,10 +616,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         before { subject }
 
-        it 'returns a 404 status code' do
-          expect(response).to have_http_status(:not_found)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:not_found, expected_body) }
       end
 
       context 'when "Conflict" error' do
@@ -695,7 +640,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
           subject
         end
 
-        it 'returns a 409 status code' do
+        it do
           expect(response).to have_http_status(:conflict)
           expect(parsed_response[:errors]).to match_array(expected_errors)
         end
@@ -719,10 +664,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         before { subject }
 
-        it 'returns a 422 status code' do
-          expect(response).to have_http_status(:unprocessable_content)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unprocessable_content, expected_body) }
       end
     end
   end
@@ -734,7 +676,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
       let!(:category) { create(:geography_category) }
       let(:category_id) { category.id }
 
-      it 'removes the category' do
+      it do
         expect { request }.to change(Category, :count).by(-1)
 
         expect(response).to have_http_status(:no_content)
@@ -763,10 +705,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         before { subject }
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
       context 'when category has books' do
@@ -788,11 +727,10 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         before { create(:book, category: category) }
 
-        it 'returns unprocessable content and does not remove the category' do
+        it do
           expect { request }.not_to change(Category, :count)
 
-          expect(response).to have_http_status(:unprocessable_content)
-          expect(parsed_response).to eq(expected_body)
+          expect(response).to be_correct_response(:unprocessable_content, expected_body)
         end
       end
 
@@ -814,10 +752,7 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         before { subject }
 
-        it 'returns a 404 status code' do
-          expect(response).to have_http_status(:not_found)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:not_found, expected_body) }
       end
     end
   end
