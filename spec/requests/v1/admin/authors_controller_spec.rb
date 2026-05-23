@@ -10,18 +10,21 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
     subject(:request) { get(admin_authors_path, headers: headers, params: params) }
 
     let(:params) { {} }
-
     let(:default_nationality) { 'Brasileira' }
     let(:default_biography) { 'Nascida em 1990, Maria Silva é uma escritora brasileira de história.' }
+
+    let(:expected_metadata) do
+      {
+        total_count: expected_total_count,
+        total_pages: expected_total_pages,
+        current_page_items: expected_current_page_items
+      }
+    end
 
     let(:expected_body) do
       {
         data: expected_data,
-        metadata: {
-          total_count: expected_total_count,
-          total_pages: expected_total_pages,
-          current_page_items: expected_current_page_items
-        },
+        metadata: expected_metadata,
         links: {
           first: expected_link_first,
           last: expected_link_last,
@@ -56,6 +59,46 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
       let(:author_4) { create(:author, name: 'Luciana Santos') }
       let(:author_5) { create(:author, name: 'Gabriel Souza') }
 
+      let(:expected_author_1) do
+        {
+          id: author_1.id,
+          type: 'author',
+          attributes: { name: 'Hugo Alencar', nationality: default_nationality, biography: default_biography }
+        }
+      end
+
+      let(:expected_author_2) do
+        {
+          id: author_2.id,
+          type: 'author',
+          attributes: { name: 'Luciana Ferreira', nationality: default_nationality, biography: default_biography }
+        }
+      end
+
+      let(:expected_author_3) do
+        {
+          id: author_3.id,
+          type: 'author',
+          attributes: { name: 'Luciana Andrade', nationality: default_nationality, biography: default_biography }
+        }
+      end
+
+      let(:expected_author_4) do
+        {
+          id: author_4.id,
+          type: 'author',
+          attributes: { name: 'Luciana Santos', nationality: default_nationality, biography: default_biography }
+        }
+      end
+
+      let(:expected_author_5) do
+        {
+          id: author_5.id,
+          type: 'author',
+          attributes: { name: 'Gabriel Souza', nationality: default_nationality, biography: default_biography }
+        }
+      end
+
       before do
         author_1
         author_2
@@ -67,43 +110,22 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
       end
 
       context 'without params' do
-        let(:expected_body) do
-          {
-            data: [
-              {
-                id: author_5.id,
-                type: 'author',
-                attributes: { name: 'Gabriel Souza', nationality: default_nationality, biography: default_biography }
-              },
-              {
-                id: author_1.id,
-                type: 'author',
-                attributes: { name: 'Hugo Alencar', nationality: default_nationality, biography: default_biography }
-              },
-              {
-                id: author_3.id,
-                type: 'author',
-                attributes: { name: 'Luciana Andrade', nationality: default_nationality, biography: default_biography }
-              },
-              {
-                id: author_2.id,
-                type: 'author',
-                attributes: { name: 'Luciana Ferreira', nationality: default_nationality, biography: default_biography }
-              },
-              {
-                id: author_4.id,
-                type: 'author',
-                attributes: { name: 'Luciana Santos', nationality: default_nationality, biography: default_biography }
-              }
-            ],
-            metadata: { total_count: 5, total_pages: 1, current_page_items: 5 },
-            links: {
-              first: { href: '/admin/authors?page[offset]=1&page[limit]=20' },
-              last: { href: '/admin/authors?page[offset]=1&page[limit]=20' },
-              next: nil,
-              prev: nil
-            }
-          }
+        let(:expected_total_count) { 5 }
+        let(:expected_total_pages) { 1 }
+        let(:expected_current_page_items) { 5 }
+        let(:expected_link_first) { { href: '/admin/authors?page[offset]=1&page[limit]=20' } }
+        let(:expected_link_last) { { href: '/admin/authors?page[offset]=1&page[limit]=20' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { nil }
+
+        let(:expected_data) do
+          [
+            expected_author_5,
+            expected_author_1,
+            expected_author_3,
+            expected_author_2,
+            expected_author_4
+          ]
         end
 
         it do
@@ -117,84 +139,42 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         context 'when first page' do
           let(:page_offset) { 1 }
-
-          let(:expected_body) do
-            {
-              data: [
-                {
-                  id: author_5.id,
-                  type: 'author',
-                  attributes: { name: 'Gabriel Souza', nationality: default_nationality, biography: default_biography }
-                },
-                {
-                  id: author_1.id,
-                  type: 'author',
-                  attributes: { name: 'Hugo Alencar', nationality: default_nationality, biography: default_biography }
-                },
-                {
-                  id: author_3.id,
-                  type: 'author',
-                  attributes: { name: 'Luciana Andrade', nationality: default_nationality, biography: default_biography }
-                }
-              ],
-              metadata: { total_count: 5, total_pages: 2, current_page_items: 3 },
-              links: {
-                first: { href: '/admin/authors?page[offset]=1&page[limit]=3' },
-                last: { href: '/admin/authors?page[offset]=2&page[limit]=3' },
-                next: { href: '/admin/authors?page[offset]=2&page[limit]=3' },
-                prev: nil
-              }
-            }
-          end
+          let(:expected_data) { [expected_author_5, expected_author_1, expected_author_3] }
+          let(:expected_total_count) { 5 }
+          let(:expected_total_pages) { 2 }
+          let(:expected_current_page_items) { 3 }
+          let(:expected_link_first) { { href: '/admin/authors?page[offset]=1&page[limit]=3' } }
+          let(:expected_link_last) { { href: '/admin/authors?page[offset]=2&page[limit]=3' } }
+          let(:expected_link_next) { { href: '/admin/authors?page[offset]=2&page[limit]=3' } }
+          let(:expected_link_prev) { nil }
 
           it { expect(response).to be_correct_response(:ok, expected_body) }
         end
 
         context 'when last page' do
           let(:page_offset) { 2 }
-
-          let(:expected_body) do
-            {
-              data: [
-                {
-                  id: author_2.id,
-                  type: 'author',
-                  attributes: { name: 'Luciana Ferreira', nationality: default_nationality, biography: default_biography }
-                },
-                {
-                  id: author_4.id,
-                  type: 'author',
-                  attributes: { name: 'Luciana Santos', nationality: default_nationality, biography: default_biography }
-                }
-              ],
-              metadata: { total_count: 5, total_pages: 2, current_page_items: 2 },
-              links: {
-                first: { href: '/admin/authors?page[offset]=1&page[limit]=3' },
-                last: { href: '/admin/authors?page[offset]=2&page[limit]=3' },
-                next: nil,
-                prev: { href: '/admin/authors?page[offset]=1&page[limit]=3' }
-              }
-            }
-          end
+          let(:expected_data) { [expected_author_2, expected_author_4] }
+          let(:expected_total_count) { 5 }
+          let(:expected_total_pages) { 2 }
+          let(:expected_current_page_items) { 2 }
+          let(:expected_link_first) { { href: '/admin/authors?page[offset]=1&page[limit]=3' } }
+          let(:expected_link_last) { { href: '/admin/authors?page[offset]=2&page[limit]=3' } }
+          let(:expected_link_next) { nil }
+          let(:expected_link_prev) { { href: '/admin/authors?page[offset]=1&page[limit]=3' } }
 
           it { expect(response).to be_correct_response(:ok, expected_body) }
         end
 
         context 'when blank page' do
           let(:page_offset) { 3 }
-
-          let(:expected_body) do
-            {
-              data: [],
-              metadata: { total_count: 5, total_pages: 2, current_page_items: 0 },
-              links: {
-                first: { href: '/admin/authors?page[offset]=1&page[limit]=3' },
-                last: { href: '/admin/authors?page[offset]=2&page[limit]=3' },
-                next: nil,
-                prev: { href: '/admin/authors?page[offset]=2&page[limit]=3' }
-              }
-            }
-          end
+          let(:expected_data) { [] }
+          let(:expected_total_count) { 5 }
+          let(:expected_total_pages) { 2 }
+          let(:expected_current_page_items) { 0 }
+          let(:expected_link_first) { { href: '/admin/authors?page[offset]=1&page[limit]=3' } }
+          let(:expected_link_last) { { href: '/admin/authors?page[offset]=2&page[limit]=3' } }
+          let(:expected_link_next) { nil }
+          let(:expected_link_prev) { { href: '/admin/authors?page[offset]=2&page[limit]=3' } }
 
           it { expect(response).to be_correct_response(:ok, expected_body) }
         end
@@ -203,24 +183,14 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
       context 'with filtering params' do
         let(:params) { { filter: { name: 'hug' } } }
 
-        let(:expected_body) do
-          {
-            data: [
-              {
-                id: author_1.id,
-                type: 'author',
-                attributes: { name: 'Hugo Alencar', nationality: default_nationality, biography: default_biography }
-              }
-            ],
-            metadata: { total_count: 1, total_pages: 1, current_page_items: 1 },
-            links: {
-              first: { href: '/admin/authors?filter[name]=hug&page[offset]=1&page[limit]=20' },
-              last: { href: '/admin/authors?filter[name]=hug&page[offset]=1&page[limit]=20' },
-              next: nil,
-              prev: nil
-            }
-          }
-        end
+        let(:expected_data) { [expected_author_1] }
+        let(:expected_total_count) { 1 }
+        let(:expected_total_pages) { 1 }
+        let(:expected_current_page_items) { 1 }
+        let(:expected_link_first) { { href: '/admin/authors?filter[name]=hug&page[offset]=1&page[limit]=20' } }
+        let(:expected_link_last) { { href: '/admin/authors?filter[name]=hug&page[offset]=1&page[limit]=20' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { nil }
 
         it { expect(response).to be_correct_response(:ok, expected_body) }
       end
@@ -230,44 +200,22 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         context 'when descending by name' do
           let(:sort_param) { '-name' }
+          let(:expected_total_count) { 5 }
+          let(:expected_total_pages) { 1 }
+          let(:expected_current_page_items) { 5 }
+          let(:expected_link_first) { { href: '/admin/authors?sort=-name&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_last) { { href: '/admin/authors?sort=-name&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_next) { nil }
+          let(:expected_link_prev) { nil }
 
-          let(:expected_body) do
-            {
-              data: [
-                {
-                  id: author_4.id,
-                  type: 'author',
-                  attributes: { name: 'Luciana Santos', nationality: default_nationality, biography: default_biography }
-                },
-                {
-                  id: author_2.id,
-                  type: 'author',
-                  attributes: { name: 'Luciana Ferreira', nationality: default_nationality, biography: default_biography }
-                },
-                {
-                  id: author_3.id,
-                  type: 'author',
-                  attributes: { name: 'Luciana Andrade', nationality: default_nationality, biography: default_biography }
-                },
-                {
-                  id: author_1.id,
-                  type: 'author',
-                  attributes: { name: 'Hugo Alencar', nationality: default_nationality, biography: default_biography }
-                },
-                {
-                  id: author_5.id,
-                  type: 'author',
-                  attributes: { name: 'Gabriel Souza', nationality: default_nationality, biography: default_biography }
-                }
-              ],
-              metadata: { total_count: 5, total_pages: 1, current_page_items: 5 },
-              links: {
-                first: { href: '/admin/authors?sort=-name&page[offset]=1&page[limit]=20' },
-                last: { href: '/admin/authors?sort=-name&page[offset]=1&page[limit]=20' },
-                next: nil,
-                prev: nil
-              }
-            }
+          let(:expected_data) do
+            [
+              expected_author_4,
+              expected_author_2,
+              expected_author_3,
+              expected_author_1,
+              expected_author_5
+            ]
           end
 
           it { expect(response).to be_correct_response(:ok, expected_body) }
@@ -275,44 +223,22 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         context 'when ascending by name' do
           let(:sort_param) { 'name' }
+          let(:expected_total_count) { 5 }
+          let(:expected_total_pages) { 1 }
+          let(:expected_current_page_items) { 5 }
+          let(:expected_link_first) { { href: '/admin/authors?sort=name&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_last) { { href: '/admin/authors?sort=name&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_next) { nil }
+          let(:expected_link_prev) { nil }
 
-          let(:expected_body) do
-            {
-              data: [
-                {
-                  id: author_5.id,
-                  type: 'author',
-                  attributes: { name: 'Gabriel Souza', nationality: default_nationality, biography: default_biography }
-                },
-                {
-                  id: author_1.id,
-                  type: 'author',
-                  attributes: { name: 'Hugo Alencar', nationality: default_nationality, biography: default_biography }
-                },
-                {
-                  id: author_3.id,
-                  type: 'author',
-                  attributes: { name: 'Luciana Andrade', nationality: default_nationality, biography: default_biography }
-                },
-                {
-                  id: author_2.id,
-                  type: 'author',
-                  attributes: { name: 'Luciana Ferreira', nationality: default_nationality, biography: default_biography }
-                },
-                {
-                  id: author_4.id,
-                  type: 'author',
-                  attributes: { name: 'Luciana Santos', nationality: default_nationality, biography: default_biography }
-                }
-              ],
-              metadata: { total_count: 5, total_pages: 1, current_page_items: 5 },
-              links: {
-                first: { href: '/admin/authors?sort=name&page[offset]=1&page[limit]=20' },
-                last: { href: '/admin/authors?sort=name&page[offset]=1&page[limit]=20' },
-                next: nil,
-                prev: nil
-              }
-            }
+          let(:expected_data) do
+            [
+              expected_author_5,
+              expected_author_1,
+              expected_author_3,
+              expected_author_2,
+              expected_author_4
+            ]
           end
 
           it { expect(response).to be_correct_response(:ok, expected_body) }
@@ -321,115 +247,56 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
       context 'with pagination and filtering params' do
         let(:params) { { page: { offset: 2, limit: 2 }, filter: { name: 'luc' } } }
-
-        let(:expected_body) do
-          {
-            data: [
-              {
-                id: author_4.id,
-                type: 'author',
-                attributes: { name: 'Luciana Santos', nationality: default_nationality, biography: default_biography }
-              }
-            ],
-            metadata: { total_count: 3, total_pages: 2, current_page_items: 1 },
-            links: {
-              first: { href: '/admin/authors?filter[name]=luc&page[offset]=1&page[limit]=2' },
-              last: { href: '/admin/authors?filter[name]=luc&page[offset]=2&page[limit]=2' },
-              next: nil,
-              prev: { href: '/admin/authors?filter[name]=luc&page[offset]=1&page[limit]=2' }
-            }
-          }
-        end
+        let(:expected_data) { [expected_author_4] }
+        let(:expected_total_count) { 3 }
+        let(:expected_total_pages) { 2 }
+        let(:expected_current_page_items) { 1 }
+        let(:expected_link_first) { { href: '/admin/authors?filter[name]=luc&page[offset]=1&page[limit]=2' } }
+        let(:expected_link_last) { { href: '/admin/authors?filter[name]=luc&page[offset]=2&page[limit]=2' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { { href: '/admin/authors?filter[name]=luc&page[offset]=1&page[limit]=2' } }
 
         it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with pagination and sorting params' do
         let(:params) { { page: { offset: 2, limit: 2 }, sort: '-name' } }
-
-        let(:expected_body) do
-          {
-            data: [
-              {
-                id: author_3.id,
-                type: 'author',
-                attributes: { name: 'Luciana Andrade', nationality: default_nationality, biography: default_biography }
-              },
-              {
-                id: author_1.id,
-                type: 'author',
-                attributes: { name: 'Hugo Alencar', nationality: default_nationality, biography: default_biography }
-              }
-            ],
-            metadata: { total_count: 5, total_pages: 3, current_page_items: 2 },
-            links: {
-              first: { href: '/admin/authors?sort=-name&page[offset]=1&page[limit]=2' },
-              last: { href: '/admin/authors?sort=-name&page[offset]=3&page[limit]=2' },
-              next: { href: '/admin/authors?sort=-name&page[offset]=3&page[limit]=2' },
-              prev: { href: '/admin/authors?sort=-name&page[offset]=1&page[limit]=2' }
-            }
-          }
-        end
+        let(:expected_data) { [expected_author_3, expected_author_1] }
+        let(:expected_total_count) { 5 }
+        let(:expected_total_pages) { 3 }
+        let(:expected_current_page_items) { 2 }
+        let(:expected_link_first) { { href: '/admin/authors?sort=-name&page[offset]=1&page[limit]=2' } }
+        let(:expected_link_last) { { href: '/admin/authors?sort=-name&page[offset]=3&page[limit]=2' } }
+        let(:expected_link_next) { { href: '/admin/authors?sort=-name&page[offset]=3&page[limit]=2' } }
+        let(:expected_link_prev) { { href: '/admin/authors?sort=-name&page[offset]=1&page[limit]=2' } }
 
         it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with filtering and sorting params' do
         let(:params) { { filter: { name: 'luc' }, sort: '-name' } }
-
-        let(:expected_body) do
-          {
-            data: [
-              {
-                id: author_4.id,
-                type: 'author',
-                attributes: { name: 'Luciana Santos', nationality: default_nationality, biography: default_biography }
-              },
-              {
-                id: author_2.id,
-                type: 'author',
-                attributes: { name: 'Luciana Ferreira', nationality: default_nationality, biography: default_biography }
-              },
-              {
-                id: author_3.id,
-                type: 'author',
-                attributes: { name: 'Luciana Andrade', nationality: default_nationality, biography: default_biography }
-              }
-            ],
-            metadata: { total_count: 3, total_pages: 1, current_page_items: 3 },
-            links: {
-              first: { href: '/admin/authors?filter[name]=luc&sort=-name&page[offset]=1&page[limit]=20' },
-              last: { href: '/admin/authors?filter[name]=luc&sort=-name&page[offset]=1&page[limit]=20' },
-              next: nil,
-              prev: nil
-            }
-          }
-        end
+        let(:expected_data) { [expected_author_4, expected_author_2, expected_author_3] }
+        let(:expected_total_count) { 3 }
+        let(:expected_total_pages) { 1 }
+        let(:expected_current_page_items) { 3 }
+        let(:expected_link_first) { { href: '/admin/authors?filter[name]=luc&sort=-name&page[offset]=1&page[limit]=20' } }
+        let(:expected_link_last) { { href: '/admin/authors?filter[name]=luc&sort=-name&page[offset]=1&page[limit]=20' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { nil }
 
         it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with pagination, filtering and sorting params' do
         let(:params) { { filter: { name: 'luc' }, page: { offset: 2, limit: 2 }, sort: '-name' } }
-
-        let(:expected_body) do
-          {
-            data: [
-              {
-                id: author_3.id,
-                type: 'author',
-                attributes: { name: 'Luciana Andrade', nationality: default_nationality, biography: default_biography }
-              }
-            ],
-            metadata: { total_count: 3, total_pages: 2, current_page_items: 1 },
-            links: {
-              first: { href: '/admin/authors?filter[name]=luc&sort=-name&page[offset]=1&page[limit]=2' },
-              last: { href: '/admin/authors?filter[name]=luc&sort=-name&page[offset]=2&page[limit]=2' },
-              next: nil,
-              prev: { href: '/admin/authors?filter[name]=luc&sort=-name&page[offset]=1&page[limit]=2' }
-            }
-          }
-        end
+        let(:expected_data) { [expected_author_3] }
+        let(:expected_total_count) { 3 }
+        let(:expected_total_pages) { 2 }
+        let(:expected_current_page_items) { 1 }
+        let(:expected_link_first) { { href: '/admin/authors?filter[name]=luc&sort=-name&page[offset]=1&page[limit]=2' } }
+        let(:expected_link_last) { { href: '/admin/authors?filter[name]=luc&sort=-name&page[offset]=2&page[limit]=2' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { { href: '/admin/authors?filter[name]=luc&sort=-name&page[offset]=1&page[limit]=2' } }
 
         it { expect(response).to be_correct_response(:ok, expected_body) }
       end
@@ -567,6 +434,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
       context 'when "Unauthorized" error' do
         let(:headers) { v1_base_headers }
+
         let(:attributes) do
           {
             name: 'Maria Silva',
@@ -633,6 +501,9 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
     context 'when success' do
       let(:author) { create(:author, name: 'Maria Silva', nationality: 'Brasileira', biography: 'Bio inicial.') }
       let(:author_id) { author.id }
+      let(:initial_attribute_values) { ['Maria Silva', 'Brasileira', 'Bio inicial.'] }
+      let(:updated_attribute_values) { ['Maria Silva Santos', 'Brasil', 'Bio atualizada.'] }
+
       let(:attributes) do
         {
           name: 'Maria Silva Santos',
@@ -640,8 +511,6 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
           biography: 'Bio atualizada.'
         }
       end
-      let(:initial_attribute_values) { ['Maria Silva', 'Brasileira', 'Bio inicial.'] }
-      let(:updated_attribute_values) { ['Maria Silva Santos', 'Brasil', 'Bio atualizada.'] }
 
       let(:fetch_attributes_proc) do
         proc { Author.where(id: author_id).pick(:name, :nationality, :biography) }

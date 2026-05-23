@@ -11,14 +11,18 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
     let(:params) { {} }
 
+    let(:expected_metadata) do
+      {
+        total_count: expected_total_count,
+        total_pages: expected_total_pages,
+        current_page_items: expected_current_page_items
+      }
+    end
+
     let(:expected_body) do
       {
         data: expected_data,
-        metadata: {
-          total_count: expected_total_count,
-          total_pages: expected_total_pages,
-          current_page_items: expected_current_page_items
-        },
+        metadata: expected_metadata,
         links: {
           first: expected_link_first,
           last: expected_link_last,
@@ -53,6 +57,26 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
       let(:russian_category) { create(:russian_category) }
       let(:geography_category) { create(:geography_category) }
 
+      let(:expected_geography_category) do
+        { id: geography_category.id, type: 'category', attributes: { name: 'Geografia', code: 'geografia' } }
+      end
+
+      let(:expected_history_category) do
+        { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } }
+      end
+
+      let(:expected_spanish_category) do
+        { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } }
+      end
+
+      let(:expected_english_category) do
+        { id: english_category.id, type: 'category', attributes: { name: 'Lingua Inglesa', code: 'lingua_inglesa' } }
+      end
+
+      let(:expected_russian_category) do
+        { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } }
+      end
+
       before do
         history_category
         english_category
@@ -64,23 +88,22 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
       end
 
       context 'without params' do
-        let(:expected_body) do
-          {
-            data: [
-              { id: geography_category.id, type: 'category', attributes: { name: 'Geografia', code: 'geografia' } },
-              { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } },
-              { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } },
-              { id: english_category.id, type: 'category', attributes: { name: 'Lingua Inglesa', code: 'lingua_inglesa' } },
-              { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } }
-            ],
-            metadata: { total_count: 5, total_pages: 1, current_page_items: 5 },
-            links: {
-              first: { href: '/admin/categories?page[offset]=1&page[limit]=20' },
-              last: { href: '/admin/categories?page[offset]=1&page[limit]=20' },
-              next: nil,
-              prev: nil
-            }
-          }
+        let(:expected_total_count) { 5 }
+        let(:expected_total_pages) { 1 }
+        let(:expected_current_page_items) { 5 }
+        let(:expected_link_first) { { href: '/admin/categories?page[offset]=1&page[limit]=20' } }
+        let(:expected_link_last) { { href: '/admin/categories?page[offset]=1&page[limit]=20' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { nil }
+
+        let(:expected_data) do
+          [
+            expected_geography_category,
+            expected_history_category,
+            expected_spanish_category,
+            expected_english_category,
+            expected_russian_category
+          ]
         end
 
         it do
@@ -94,22 +117,20 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         context 'when first page' do
           let(:page_offset) { 1 }
+          let(:expected_total_count) { 5 }
+          let(:expected_total_pages) { 2 }
+          let(:expected_current_page_items) { 3 }
+          let(:expected_link_first) { { href: '/admin/categories?page[offset]=1&page[limit]=3' } }
+          let(:expected_link_last) { { href: '/admin/categories?page[offset]=2&page[limit]=3' } }
+          let(:expected_link_next) { { href: '/admin/categories?page[offset]=2&page[limit]=3' } }
+          let(:expected_link_prev) { nil }
 
-          let(:expected_body) do
-            {
-              data: [
-                { id: geography_category.id, type: 'category', attributes: { name: 'Geografia', code: 'geografia' } },
-                { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } },
-                { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } }
-              ],
-              metadata: { total_count: 5, total_pages: 2, current_page_items: 3 },
-              links: {
-                first: { href: '/admin/categories?page[offset]=1&page[limit]=3' },
-                last: { href: '/admin/categories?page[offset]=2&page[limit]=3' },
-                next: { href: '/admin/categories?page[offset]=2&page[limit]=3' },
-                prev: nil
-              }
-            }
+          let(:expected_data) do
+            [
+              expected_geography_category,
+              expected_history_category,
+              expected_spanish_category
+            ]
           end
 
           it { expect(response).to be_correct_response(:ok, expected_body) }
@@ -117,41 +138,28 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         context 'when last page' do
           let(:page_offset) { 2 }
-
-          let(:expected_body) do
-            {
-              data: [
-                { id: english_category.id, type: 'category', attributes: { name: 'Lingua Inglesa', code: 'lingua_inglesa' } },
-                { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } }
-              ],
-              metadata: { total_count: 5, total_pages: 2, current_page_items: 2 },
-              links: {
-                first: { href: '/admin/categories?page[offset]=1&page[limit]=3' },
-                last: { href: '/admin/categories?page[offset]=2&page[limit]=3' },
-                next: nil,
-                prev: { href: '/admin/categories?page[offset]=1&page[limit]=3' }
-              }
-            }
-          end
+          let(:expected_data) { [expected_english_category, expected_russian_category] }
+          let(:expected_total_count) { 5 }
+          let(:expected_total_pages) { 2 }
+          let(:expected_current_page_items) { 2 }
+          let(:expected_link_first) { { href: '/admin/categories?page[offset]=1&page[limit]=3' } }
+          let(:expected_link_last) { { href: '/admin/categories?page[offset]=2&page[limit]=3' } }
+          let(:expected_link_next) { nil }
+          let(:expected_link_prev) { { href: '/admin/categories?page[offset]=1&page[limit]=3' } }
 
           it { expect(response).to be_correct_response(:ok, expected_body) }
         end
 
         context 'when blank page' do
           let(:page_offset) { 3 }
-
-          let(:expected_body) do
-            {
-              data: [],
-              metadata: { total_count: 5, total_pages: 2, current_page_items: 0 },
-              links: {
-                first: { href: '/admin/categories?page[offset]=1&page[limit]=3' },
-                last: { href: '/admin/categories?page[offset]=2&page[limit]=3' },
-                next: nil,
-                prev: { href: '/admin/categories?page[offset]=2&page[limit]=3' }
-              }
-            }
-          end
+          let(:expected_data) { [] }
+          let(:expected_total_count) { 5 }
+          let(:expected_total_pages) { 2 }
+          let(:expected_current_page_items) { 0 }
+          let(:expected_link_first) { { href: '/admin/categories?page[offset]=1&page[limit]=3' } }
+          let(:expected_link_last) { { href: '/admin/categories?page[offset]=2&page[limit]=3' } }
+          let(:expected_link_next) { nil }
+          let(:expected_link_prev) { { href: '/admin/categories?page[offset]=2&page[limit]=3' } }
 
           it { expect(response).to be_correct_response(:ok, expected_body) }
         end
@@ -159,21 +167,14 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
       context 'with filtering params' do
         let(:params) { { filter: { name: 'hist' } } }
-
-        let(:expected_body) do
-          {
-            data: [
-              { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } }
-            ],
-            metadata: { total_count: 1, total_pages: 1, current_page_items: 1 },
-            links: {
-              first: { href: '/admin/categories?filter[name]=hist&page[offset]=1&page[limit]=20' },
-              last: { href: '/admin/categories?filter[name]=hist&page[offset]=1&page[limit]=20' },
-              next: nil,
-              prev: nil
-            }
-          }
-        end
+        let(:expected_data) { [expected_history_category] }
+        let(:expected_total_count) { 1 }
+        let(:expected_total_pages) { 1 }
+        let(:expected_current_page_items) { 1 }
+        let(:expected_link_first) { { href: '/admin/categories?filter[name]=hist&page[offset]=1&page[limit]=20' } }
+        let(:expected_link_last) { { href: '/admin/categories?filter[name]=hist&page[offset]=1&page[limit]=20' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { nil }
 
         it { expect(response).to be_correct_response(:ok, expected_body) }
       end
@@ -183,24 +184,22 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         context 'when descending by name' do
           let(:sort_param) { '-name' }
+          let(:expected_total_count) { 5 }
+          let(:expected_total_pages) { 1 }
+          let(:expected_current_page_items) { 5 }
+          let(:expected_link_first) { { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_last) { { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_next) { nil }
+          let(:expected_link_prev) { nil }
 
-          let(:expected_body) do
-            {
-              data: [
-                { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } },
-                { id: english_category.id, type: 'category', attributes: { name: 'Lingua Inglesa', code: 'lingua_inglesa' } },
-                { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } },
-                { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } },
-                { id: geography_category.id, type: 'category', attributes: { name: 'Geografia', code: 'geografia' } }
-              ],
-              metadata: { total_count: 5, total_pages: 1, current_page_items: 5 },
-              links: {
-                first: { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=20' },
-                last: { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=20' },
-                next: nil,
-                prev: nil
-              }
-            }
+          let(:expected_data) do
+            [
+              expected_russian_category,
+              expected_english_category,
+              expected_spanish_category,
+              expected_history_category,
+              expected_geography_category
+            ]
           end
 
           it { expect(response).to be_correct_response(:ok, expected_body) }
@@ -208,24 +207,22 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
         context 'when ascending by name' do
           let(:sort_param) { 'name' }
+          let(:expected_total_count) { 5 }
+          let(:expected_total_pages) { 1 }
+          let(:expected_current_page_items) { 5 }
+          let(:expected_link_first) { { href: '/admin/categories?sort=name&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_last) { { href: '/admin/categories?sort=name&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_next) { nil }
+          let(:expected_link_prev) { nil }
 
-          let(:expected_body) do
-            {
-              data: [
-                { id: geography_category.id, type: 'category', attributes: { name: 'Geografia', code: 'geografia' } },
-                { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } },
-                { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } },
-                { id: english_category.id, type: 'category', attributes: { name: 'Lingua Inglesa', code: 'lingua_inglesa' } },
-                { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } }
-              ],
-              metadata: { total_count: 5, total_pages: 1, current_page_items: 5 },
-              links: {
-                first: { href: '/admin/categories?sort=name&page[offset]=1&page[limit]=20' },
-                last: { href: '/admin/categories?sort=name&page[offset]=1&page[limit]=20' },
-                next: nil,
-                prev: nil
-              }
-            }
+          let(:expected_data) do
+            [
+              expected_geography_category,
+              expected_history_category,
+              expected_spanish_category,
+              expected_english_category,
+              expected_russian_category
+            ]
           end
 
           it { expect(response).to be_correct_response(:ok, expected_body) }
@@ -234,65 +231,48 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
       context 'with pagination and filtering params' do
         let(:params) { { page: { offset: 2, limit: 2 }, filter: { name: 'ling' } } }
-
-        let(:expected_body) do
-          {
-            data: [
-              { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } }
-            ],
-            metadata: { total_count: 3, total_pages: 2, current_page_items: 1 },
-            links: {
-              first: { href: '/admin/categories?filter[name]=ling&page[offset]=1&page[limit]=2' },
-              last: { href: '/admin/categories?filter[name]=ling&page[offset]=2&page[limit]=2' },
-              next: nil,
-              prev: { href: '/admin/categories?filter[name]=ling&page[offset]=1&page[limit]=2' }
-            }
-          }
-        end
+        let(:expected_data) { [expected_russian_category] }
+        let(:expected_total_count) { 3 }
+        let(:expected_total_pages) { 2 }
+        let(:expected_current_page_items) { 1 }
+        let(:expected_link_first) { { href: '/admin/categories?filter[name]=ling&page[offset]=1&page[limit]=2' } }
+        let(:expected_link_last) { { href: '/admin/categories?filter[name]=ling&page[offset]=2&page[limit]=2' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { { href: '/admin/categories?filter[name]=ling&page[offset]=1&page[limit]=2' } }
 
         it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with pagination and sorting params' do
         let(:params) { { page: { offset: 2, limit: 2 }, sort: '-name' } }
-
-        let(:expected_body) do
-          {
-            data: [
-              { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } },
-              { id: history_category.id, type: 'category', attributes: { name: 'História', code: 'historia' } }
-            ],
-            metadata: { total_count: 5, total_pages: 3, current_page_items: 2 },
-            links: {
-              first: { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=2' },
-              last: { href: '/admin/categories?sort=-name&page[offset]=3&page[limit]=2' },
-              next: { href: '/admin/categories?sort=-name&page[offset]=3&page[limit]=2' },
-              prev: { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=2' }
-            }
-          }
-        end
+        let(:expected_data) { [expected_spanish_category, expected_history_category] }
+        let(:expected_total_count) { 5 }
+        let(:expected_total_pages) { 3 }
+        let(:expected_current_page_items) { 2 }
+        let(:expected_link_first) { { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=2' } }
+        let(:expected_link_last) { { href: '/admin/categories?sort=-name&page[offset]=3&page[limit]=2' } }
+        let(:expected_link_next) { { href: '/admin/categories?sort=-name&page[offset]=3&page[limit]=2' } }
+        let(:expected_link_prev) { { href: '/admin/categories?sort=-name&page[offset]=1&page[limit]=2' } }
 
         it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with filtering and sorting params' do
         let(:params) { { filter: { name: 'ling' }, sort: '-name' } }
+        let(:expected_total_count) { 3 }
+        let(:expected_total_pages) { 1 }
+        let(:expected_current_page_items) { 3 }
+        let(:expected_link_first) { { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=20' } }
+        let(:expected_link_last) { { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=20' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { nil }
 
-        let(:expected_body) do
-          {
-            data: [
-              { id: russian_category.id, type: 'category', attributes: { name: 'Lingua Russa', code: 'lingua_russa' } },
-              { id: english_category.id, type: 'category', attributes: { name: 'Lingua Inglesa', code: 'lingua_inglesa' } },
-              { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } }
-            ],
-            metadata: { total_count: 3, total_pages: 1, current_page_items: 3 },
-            links: {
-              first: { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=20' },
-              last: { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=20' },
-              next: nil,
-              prev: nil
-            }
-          }
+        let(:expected_data) do
+          [
+            expected_russian_category,
+            expected_english_category,
+            expected_spanish_category
+          ]
         end
 
         it { expect(response).to be_correct_response(:ok, expected_body) }
@@ -300,21 +280,14 @@ RSpec.describe V1::Admin::CategoriesController, type: :request do
 
       context 'with pagination, filtering and sorting params' do
         let(:params) { { filter: { name: 'ling' }, page: { offset: 2, limit: 2 }, sort: '-name' } }
-
-        let(:expected_body) do
-          {
-            data: [
-              { id: spanish_category.id, type: 'category', attributes: { name: 'Lingua Espanhola', code: 'lingua_espanhola' } }
-            ],
-            metadata: { total_count: 3, total_pages: 2, current_page_items: 1 },
-            links: {
-              first: { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=2' },
-              last: { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=2&page[limit]=2' },
-              next: nil,
-              prev: { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=2' }
-            }
-          }
-        end
+        let(:expected_data) { [expected_spanish_category] }
+        let(:expected_total_count) { 3 }
+        let(:expected_total_pages) { 2 }
+        let(:expected_current_page_items) { 1 }
+        let(:expected_link_first) { { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=2' } }
+        let(:expected_link_last) { { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=2&page[limit]=2' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { { href: '/admin/categories?filter[name]=ling&sort=-name&page[offset]=1&page[limit]=2' } }
 
         it { expect(response).to be_correct_response(:ok, expected_body) }
       end
