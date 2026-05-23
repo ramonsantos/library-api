@@ -3,6 +3,16 @@ info:
   title: API de Biblioteca — Admin
   description: |
     Documentação dos endpoints administrativos da API de Biblioteca (versão v1 via cabeçalho `X-Version`).
+
+    ## Autenticação
+
+    1. Chame `POST /admin/sign_in` com `admin_user.email` e `admin_user.password` no corpo JSON.
+    2. Na resposta `201`, copie o valor de `data.token` (JWT).
+    3. Nesta documentação, clique em **Authorize**, selecione **bearerAuth** e cole o token **sem** o prefixo `Bearer `
+       (a interface envia `Authorization: Bearer <token>` automaticamente).
+    4. Teste os demais endpoints; mantenha também o cabeçalho `X-Version: v1` em cada requisição.
+
+    O endpoint `POST /admin/sign_in` é público e não exige token.
   version: '1.0'
 tags:
   - name: authors
@@ -22,6 +32,9 @@ servers:
   - url: http://localhost:3000
     description: Ambiente de desenvolvimento
 
+security:
+  - bearerAuth: []
+
 paths:
   /admin/sign_in:
     post:
@@ -33,6 +46,7 @@ paths:
         (campo `data.token`) para enviar nas demais requisições no cabeçalho `Authorization: Bearer <token>`.
         Requer o cabeçalho `X-Version: v1`. Validade do token conforme política do serviço (ex.: 15 minutos).
       operationId: adminSignIn
+      security: []
       parameters:
         - $ref: '#/components/parameters/XVersion'
         - $ref: '#/components/parameters/ContentTypeJson'
@@ -87,15 +101,14 @@ paths:
         Invalida o JWT atual (lista de revogação). Requer `Authorization: Bearer <token>` obtido em
         `POST /admin/sign_in` e o cabeçalho `X-Version: v1`.
       operationId: adminSignOut
-      security:
-        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/XVersion'
         - $ref: '#/components/parameters/ContentTypeJson'
-        - $ref: '#/components/parameters/AuthorizationBearer'
       responses:
         '204':
           description: Sessão encerrada; corpo vazio
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /admin/categories:
     get:
@@ -150,9 +163,9 @@ paths:
                       current_page_items: 1
                     links:
                       first:
-                        href: /admin/categories?page%5Boffset%5D=1&page%5Blimit%5D=20
+                        href: /admin/categories?page[offset]=1&page[limit]=20
                       last:
-                        href: /admin/categories?page%5Boffset%5D=1&page%5Blimit%5D=20
+                        href: /admin/categories?page[offset]=1&page[limit]=20
                       next: null
                       prev: null
         '304':
@@ -165,6 +178,8 @@ paths:
               description: Mesmo significado que na resposta `200` — confirmação da versão em cache.
               schema:
                 type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags:
         - categories
@@ -223,6 +238,8 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '409':
           description: |
             Conflito — já existe categoria com o mesmo `code` e/ou o mesmo `name` informados.
@@ -231,23 +248,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
               examples:
-                duplicateCode:
-                  summary: Recurso duplicado — mensagem genérica
+                duplicateCategory:
+                  summary: Categoria duplicada
                   value:
                     errors:
                       - title: Resource already exists
                         detail: This Category already exists
                         code: resource_already_exists
                         source: {}
-                validationUniqueness:
-                  summary: Código duplicado — erro com `pointer` no atributo
-                  value:
-                    errors:
-                      - title: Resource already exists
-                        detail: The Category already exists
-                        code: resource_already_exists
-                        source:
-                          pointer: /data/attributes/code
         '422':
           description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
           content:
@@ -255,8 +263,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
               examples:
-                onlyPresenceErrors:
-                  summary: Atributos obrigatórios em branco
+                blankName:
+                  summary: Nome em branco
                   value:
                     errors:
                       - title: Attribute is required
@@ -264,11 +272,6 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/attributes/name
-                      - title: Attribute is required
-                        detail: The attribute 'code' can't be blank
-                        code: attribute_blank
-                        source:
-                          pointer: /data/attributes/code
 
   /admin/books:
     post:
@@ -355,6 +358,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
               examples:
+                missingData:
+                  summary: Atributo raiz `data` ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'data' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data
                 missingRelationships:
                   summary: Bloco relationships ausente
                   value:
@@ -364,6 +376,8 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/relationships
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Categoria ou autor informado não encontrado
           content:
@@ -421,6 +435,15 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/attributes/isbn
+                emptyAuthors:
+                  summary: Lista de autores vazia
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'authors' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/authors
 
   /admin/books/{id}:
     parameters:
@@ -467,6 +490,8 @@ paths:
                           data:
                             - type: author
                               id: 550e8400-e29b-41d4-a716-446655440001
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Livro não encontrado
           content:
@@ -549,6 +574,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Livro não encontrado
           content:
@@ -594,6 +621,8 @@ paths:
       responses:
         '204':
           description: Livro removido (sem corpo)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Livro não encontrado
           content:
@@ -688,11 +717,7 @@ paths:
                         source:
                           pointer: /data/attributes/cover
         '401':
-          description: Não autenticado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JsonApiErrorsResponse'
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Livro não encontrado
           content:
@@ -818,6 +843,8 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/attributes
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Livro informado em `book_id` não encontrado
           content:
@@ -918,9 +945,9 @@ paths:
                       current_page_items: 1
                     links:
                       first:
-                        href: /admin/authors?page%5Boffset%5D=1&page%5Blimit%5D=20
+                        href: /admin/authors?page[offset]=1&page[limit]=20
                       last:
-                        href: /admin/authors?page%5Boffset%5D=1&page%5Blimit%5D=20
+                        href: /admin/authors?page[offset]=1&page[limit]=20
                       next: null
                       prev: null
         '304':
@@ -933,6 +960,8 @@ paths:
               description: Mesmo significado que na resposta `200` — confirmação da versão em cache.
               schema:
                 type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags:
         - authors
@@ -960,7 +989,7 @@ paths:
                     attributes:
                       name: Maria Silva
                       nationality: Brasileira
-                      biography: Escritora de romance histórico.
+                      biography: Escritora de ficção científica.
       responses:
         '201':
           description: Autor criado
@@ -977,7 +1006,7 @@ paths:
                       attributes:
                         name: Maria Silva
                         nationality: Brasileira
-                        biography: Escritora de romance histórico.
+                        biography: Escritora de ficção científica.
         '400':
           description: Requisição inválida — estrutura do JSON ausente ou incorreta (ex. falta de `data`)
           content:
@@ -994,6 +1023,8 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '422':
           description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
           content:
@@ -1056,6 +1087,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Autor não encontrado
           content:
@@ -1101,6 +1134,8 @@ paths:
       responses:
         '204':
           description: Autor removido (sem corpo)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Autor não encontrado
           content:
@@ -1157,10 +1192,10 @@ paths:
                   data:
                     type: reader
                     attributes:
-                      name: João da Silva
-                      email: joao.silva@example.com
-                      cpf: '88073706032'
-                      card_number: 550e8400-e29b-41d4-a716-446655440000
+                      name: Maria Souza
+                      email: maria.souza@example.com
+                      cpf: '52998224725'
+                      card_number: 550e8400-e29b-41d4-a716-446655440001
       responses:
         '201':
           description: Leitor cadastrado
@@ -1175,10 +1210,10 @@ paths:
                       id: 660e8400-e29b-41d4-a716-446655440001
                       type: reader
                       attributes:
-                        name: João da Silva
-                        email: joao.silva@example.com
-                        cpf: '88073706032'
-                        card_number: 550e8400-e29b-41d4-a716-446655440000
+                        name: Maria Souza
+                        email: maria.souza@example.com
+                        cpf: '52998224725'
+                        card_number: 550e8400-e29b-41d4-a716-446655440001
         '400':
           description: Requisição inválida — estrutura do JSON ausente ou incorreta (ex. falta de `data`)
           content:
@@ -1195,6 +1230,8 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '409':
           description: Conflito — e-mail, CPF ou número do cartão já cadastrado para outro leitor
           content:
@@ -1271,6 +1308,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Categoria não encontrada
           content:
@@ -1293,12 +1332,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
               examples:
-                duplicateAttributes:
-                  summary: Código e nome já existem em outra categoria
+                duplicateCategory:
+                  summary: Categoria duplicada
                   value:
                     errors:
                       - title: Resource already exists
-                        detail: The Category already exists
+                        detail: This Category already exists
                         code: resource_already_exists
                         source: {}
 
@@ -1333,6 +1372,8 @@ paths:
       responses:
         '204':
           description: Categoria removida (sem corpo)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Categoria não encontrada
           content:
@@ -1370,7 +1411,28 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Token JWT retornado por `POST /admin/sign_in`
+      description: |
+        JWT obtido em `POST /admin/sign_in` (campo `data.token`).
+        No botão **Authorize**, informe apenas o token; o prefixo `Bearer ` é adicionado ao cabeçalho `Authorization`.
+
+  responses:
+    Unauthorized:
+      description: |
+        Não autenticado — token JWT ausente, inválido ou expirado. Envie `Authorization: Bearer <token>`
+        obtido em `POST /admin/sign_in`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/JsonApiErrorsResponse'
+          examples:
+            default:
+              summary: Não autorizado
+              value:
+                errors:
+                  - title: Unauthorized
+                    detail: Invalid email or password
+                    code: unauthorized
+                    source: {}
 
   parameters:
     XVersion:
@@ -1393,16 +1455,6 @@ components:
         enum:
           - application/json
       example: application/json
-
-    AuthorizationBearer:
-      in: header
-      name: Authorization
-      required: true
-      description: |
-        Token JWT obtido em `POST /admin/sign_in`, no formato `Bearer <token>`.
-      schema:
-        type: string
-      example: Bearer eyJhbGciOiJIUzI1NiJ9.example.signature
 
     CategoryId:
       in: path
@@ -1665,18 +1717,19 @@ components:
               properties:
                 name:
                   type: string
-                  example: João da Silva
+                  example: Maria Souza
                 email:
                   type: string
                   format: email
-                  example: joao.silva@example.com
+                  example: maria.souza@example.com
                 cpf:
                   type: string
-                  example: '88073706032'
+                  example: '52998224725'
                 card_number:
                   type: string
                   format: uuid
                   description: Identificador do cartão do leitor (UUID)
+                  example: 550e8400-e29b-41d4-a716-446655440001
 
     ReaderCreatedResponse:
       type: object
@@ -2206,7 +2259,7 @@ components:
         href:
           type: string
           format: uri-reference
-          example: /admin/categories?page%5Boffset%5D=1&page%5Blimit%5D=20
+          example: /admin/categories?page[offset]=1&page[limit]=20
 
     UpdateCategoryRequest:
       type: object

@@ -3,6 +3,16 @@ info:
   title: API de Biblioteca — Leitor
   description: |
     Documentação dos endpoints do namespace leitor da API de Biblioteca (versão v1 via cabeçalho `X-Version`).
+
+    ## Autenticação
+
+    1. Chame `POST /reader/sign_in` com `reader_user.email` e `reader_user.password` no corpo JSON.
+    2. Na resposta `201`, copie o valor de `data.token` (JWT).
+    3. Nesta documentação, clique em **Authorize**, selecione **bearerAuth** e cole o token **sem** o prefixo `Bearer `
+       (a interface envia `Authorization: Bearer <token>` automaticamente).
+    4. Teste os demais endpoints; mantenha também o cabeçalho `X-Version: v1` em cada requisição.
+
+    Os endpoints `POST /reader/sign_in` e `POST /reader/sign_up` são públicos e não exigem token.
   version: '1.0'
 tags:
   - name: sessions
@@ -13,6 +23,9 @@ tags:
 servers:
   - url: http://localhost:3000
     description: Ambiente de desenvolvimento
+
+security:
+  - bearerAuth: []
 
 paths:
   /reader/sign_in:
@@ -25,6 +38,7 @@ paths:
         (campo `data.token`) para enviar nas demais requisições no cabeçalho `Authorization: Bearer <token>`.
         Requer o cabeçalho `X-Version: v1`. Validade do token conforme política do serviço (ex.: 15 minutos).
       operationId: readerSignIn
+      security: []
       parameters:
         - $ref: '#/components/parameters/XVersion'
         - $ref: '#/components/parameters/ContentTypeJson'
@@ -79,15 +93,14 @@ paths:
         Invalida o JWT atual (lista de revogação). Requer `Authorization: Bearer <token>` obtido em
         `POST /reader/sign_in` e o cabeçalho `X-Version: v1`.
       operationId: readerSignOut
-      security:
-        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/XVersion'
         - $ref: '#/components/parameters/ContentTypeJson'
-        - $ref: '#/components/parameters/AuthorizationBearer'
       responses:
         '204':
           description: Sessão encerrada; corpo vazio
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /reader/sign_up:
     post:
@@ -99,6 +112,7 @@ paths:
         O corpo segue o formato JSON:API (`data` com `type`, `attributes`). O valor de `type` deve ser
         `reader_user`. Requer o cabeçalho `X-Version: v1`.
       operationId: readerSignUp
+      security: []
       parameters:
         - $ref: '#/components/parameters/XVersion'
         - $ref: '#/components/parameters/ContentTypeJson'
@@ -203,7 +217,28 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Token JWT retornado por `POST /reader/sign_in`
+      description: |
+        JWT obtido em `POST /reader/sign_in` (campo `data.token`).
+        No botão **Authorize**, informe apenas o token; o prefixo `Bearer ` é adicionado ao cabeçalho `Authorization`.
+
+  responses:
+    Unauthorized:
+      description: |
+        Não autenticado — token JWT ausente, inválido ou expirado. Envie `Authorization: Bearer <token>`
+        obtido em `POST /reader/sign_in`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/JsonApiErrorsResponse'
+          examples:
+            default:
+              summary: Não autorizado
+              value:
+                errors:
+                  - title: Unauthorized
+                    detail: Invalid email or password
+                    code: unauthorized
+                    source: {}
 
   parameters:
     XVersion:
@@ -226,16 +261,6 @@ components:
         enum:
           - application/json
       example: application/json
-
-    AuthorizationBearer:
-      in: header
-      name: Authorization
-      required: true
-      description: |
-        Token JWT obtido em `POST /reader/sign_in`, no formato `Bearer <token>`.
-      schema:
-        type: string
-      example: Bearer eyJhbGciOiJIUzI1NiJ9.example.signature
 
   schemas:
     ReaderSignInRequest:
