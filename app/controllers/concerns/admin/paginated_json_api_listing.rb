@@ -9,6 +9,16 @@ module Admin::PaginatedJsonApiListing
 
   private
 
+  def collection_index_etag(scope, pagination, records)
+    [scope, pagination.page, pagination.limit, records.map(&:cache_key_with_version)]
+  end
+
+  def name_filtered_scope(model_class)
+    model_class
+      .by_name_prefix_filter(sanitize_like_prefix_pattern(permitted_filter_name_raw))
+      .order(name: name_sort_direction)
+  end
+
   def render_paginated_list(serializer_class, pagination:, records:, serializer_options: {})
     document = serializer_class.new(records, { is_collection: true }.merge(serializer_options)).serializable_hash
 

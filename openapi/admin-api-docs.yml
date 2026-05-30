@@ -121,6 +121,7 @@ paths:
         Lista categorias com paginação via `page[offset]` (página, a partir de 1) e `page[limit]` (padrão 20,
         máximo 50), metadados e links na raiz da resposta. Ordenação opcional por nome (`sort`): `name` ascendente
         (A–Z) ou `-name` descendente (Z–A); sem `sort`, aplica-se ordem ascendente por nome.
+        Valores de `sort` diferentes de `name` ou `-name` são ignorados e a ordem ascendente por nome é mantida.
         Opcionalmente filtra por nome (`filter[name]`): comparação pelo **início** do nome (prefixo),
         incluindo o caso do nome completo. Requer cabeçalho `X-Version: v1`.
         Revalidação opcional: o cliente pode enviar no cabeçalho `If-None-Match` o valor exato do `ETag`
@@ -650,7 +651,10 @@ paths:
       summary: Envia a imagem de capa do livro
       description: |
         Envia um arquivo de imagem (`multipart/form-data`, campo de formulário `cover`) para ser usado como capa
-        do livro identificado por `book_id` na URL. São aceitos apenas PNG e JPEG; o tamanho máximo do arquivo é 2 MB.
+        do livro identificado por `book_id` na URL. Este é o único endpoint administrativo que usa corpo
+        `multipart/form-data` em vez de JSON:API. São aceitos apenas PNG e JPEG; o tamanho máximo do arquivo é 2 MB.
+        A validação de tipo e tamanho ocorre no servidor ao persistir o livro; arquivos inválidos respondem
+        `415 Unsupported Media Type` ou `413 Content Too Large`, com erros no formato desta especificação.
         Em caso de sucesso (`200`), a resposta segue o mesmo formato JSON:API de um livro (`data` com atributos e
         relacionamentos); o atributo `cover_image_url` contém uma URL absoluta desta API para obter a imagem
         (autenticação conforme a política vigente para leitura de blobs).
@@ -902,6 +906,7 @@ paths:
         Lista autores com paginação via `page[offset]` (página, a partir de 1) e `page[limit]` (padrão 20,
         máximo 50), metadados e links na raiz da resposta. Ordenação opcional por nome (`sort`): `name` ascendente
         (A–Z) ou `-name` descendente (Z–A); sem `sort`, aplica-se ordem ascendente por nome.
+        Valores de `sort` diferentes de `name` ou `-name` são ignorados e a ordem ascendente por nome é mantida.
         Opcionalmente filtra por nome (`filter[name]`): comparação pelo **início** do nome (prefixo),
         incluindo o caso do nome completo. Requer cabeçalho `X-Version: v1`.
         Revalidação opcional: o cliente pode enviar no cabeçalho `If-None-Match` o valor exato do `ETag`
@@ -1166,7 +1171,7 @@ paths:
                     errors:
                       - title: Deletion not allowed
                         detail: This Author cannot be deleted while it has one or more books.
-                        code: resource_has_dependent_books
+                        code: resource_has_dependent_records
                         source: {}
 
   /admin/readers:
@@ -1357,6 +1362,14 @@ paths:
                     errors:
                       - title: Resource not found
                         detail: The Reader with the given id was not found
+                        code: resource_not_found
+                        source: {}
+                bookCopyNotFound:
+                  summary: Exemplar inexistente
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The BookCopy with the given id was not found
                         code: resource_not_found
                         source: {}
         '422':
@@ -1597,7 +1610,7 @@ paths:
                     errors:
                       - title: Deletion not allowed
                         detail: This Category cannot be deleted while it has one or more books.
-                        code: resource_has_dependent_books
+                        code: resource_has_dependent_records
                         source: {}
 
 components:

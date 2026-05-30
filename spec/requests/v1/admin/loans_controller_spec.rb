@@ -57,7 +57,7 @@ RSpec.describe V1::Admin::LoansController, type: :request do
         expect { request }.to change(Loan, :count).from(0).to(1)
 
         expect(book_copy.reload.status).to eq('borrowed')
-        expect(reader.reload.current_borrowed_book_copy_ids).to eq([book_copy_id])
+        expect(reader.loans.active.count).to eq(1)
         expect(loan_record.expected_return_at).to eq(frozen_time + 7.days)
         expect(response).to be_correct_response(:created, expected_body)
       end
@@ -196,13 +196,7 @@ RSpec.describe V1::Admin::LoansController, type: :request do
         end
 
         context 'when the reader already has three borrowed book copies' do
-          let(:reader) do
-            create(:reader, current_borrowed_book_copy_ids: [
-                     SecureRandom.uuid,
-                     SecureRandom.uuid,
-                     SecureRandom.uuid
-                   ])
-          end
+          let(:reader) { create(:reader) }
 
           let(:expected_errors) do
             [
@@ -215,7 +209,15 @@ RSpec.describe V1::Admin::LoansController, type: :request do
             ]
           end
 
-          before { subject }
+          before do
+            shared_book = book_copy.book
+
+            3.times do
+              Loan.register!(reader: reader, book_copy: create(:book_copy, book: shared_book))
+            end
+
+            subject
+          end
 
           it { expect(response).to be_correct_response(:unprocessable_content, expected_body) }
         end
@@ -237,7 +239,7 @@ RSpec.describe V1::Admin::LoansController, type: :request do
         [
           record.returned_at,
           BookCopy.find(book_copy.id).status,
-          Reader.find(reader.id).current_borrowed_book_copy_ids
+          Reader.find(reader.id).loans.active.count
         ]
       end
     end
@@ -245,8 +247,8 @@ RSpec.describe V1::Admin::LoansController, type: :request do
     before { loan }
 
     context 'when success' do
-      let(:initial_state) { [nil, 'borrowed', [book_copy.id]] }
-      let(:returned_state) { [frozen_time, 'available', []] }
+      let(:initial_state) { [nil, 'borrowed', 1] }
+      let(:returned_state) { [frozen_time, 'available', 0] }
 
       let(:expected_body) do
         JSON.parse(Admin::LoanSerializer.new(loan.reload).serializable_hash.to_json, symbolize_names: true)

@@ -27,20 +27,18 @@ RSpec.describe Loan, type: :model do
     end
 
     context 'when reader exceeds borrow limit' do
-      let(:book_copy) { create(:book_copy) }
+      let(:reader) { create(:reader) }
+      let(:book) { create(:book) }
+      let(:book_copy) { create(:book_copy, book: book) }
       let(:loan) { build(:loan, reader: reader, book_copy: book_copy) }
 
-      let(:reader) do
-        create(
-          :reader, current_borrowed_book_copy_ids: [
-            SecureRandom.uuid,
-            SecureRandom.uuid,
-            SecureRandom.uuid
-          ]
-        )
-      end
+      before do
+        3.times do
+          Loan.register!(reader: reader, book_copy: create(:book_copy, book: book))
+        end
 
-      before { loan.validate }
+        loan.validate
+      end
 
       it { expect(loan.errors.of_kind?(:reader, :too_many_borrowed_books)).to be(true) }
     end
@@ -53,14 +51,14 @@ RSpec.describe Loan, type: :model do
 
     before { travel_to(frozen_time) }
 
-    it 'creates the loan and updates book copy and reader' do
+    it 'creates the loan and updates book copy status' do
       loan = described_class.register!(reader: reader, book_copy: book_copy)
 
       expect(loan.borrowed_at).to eq(frozen_time)
       expect(loan.expected_return_at).to eq(frozen_time + 7.days)
       expect(loan.returned_at).to be_nil
       expect(book_copy.reload.status).to eq('borrowed')
-      expect(reader.reload.current_borrowed_book_copy_ids).to eq([book_copy.id])
+      expect(reader.loans.active.count).to eq(1)
     end
   end
 
@@ -73,12 +71,12 @@ RSpec.describe Loan, type: :model do
     before { travel_to(frozen_time) }
 
     context 'when success' do
-      it 'marks the loan as returned and updates book copy and reader' do
+      it 'marks the loan as returned and updates book copy status' do
         loan.return!
 
         expect(loan.reload.returned_at).to eq(frozen_time)
         expect(book_copy.reload.status).to eq('available')
-        expect(reader.reload.current_borrowed_book_copy_ids).to eq([])
+        expect(reader.loans.active.count).to eq(0)
       end
     end
 

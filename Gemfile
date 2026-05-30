@@ -73,8 +73,7 @@ group :development do
 end
 
 group :test do
-  gem 'database_cleaner-active_record', '2.2.2'
-  gem 'rspec-rails',                    '8.0.4'
-  gem 'shoulda-matchers',               '7.0.1'
-  gem 'simplecov',                      '0.22.0'
+  gem 'rspec-rails',      '8.0.4'
+  gem 'shoulda-matchers', '7.0.1'
+  gem 'simplecov',        '0.22.0'
 end

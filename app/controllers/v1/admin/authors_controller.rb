@@ -2,15 +2,16 @@
 
 class V1::Admin::AuthorsController < ApplicationController
   include Admin::PaginatedJsonApiListing
+  include Admin::FetchResource
 
   before_action :authenticate_admin_user!
 
   # GET /admin/authors
   def index
-    scope = authors_for_index
+    scope = name_filtered_scope(Author)
     pagination, records = pagy(:offset, scope, **pagy_list_options)
 
-    return unless stale?(etag: authors_index_etag(scope, pagination, records))
+    return unless stale?(etag: collection_index_etag(scope, pagination, records))
 
     render_paginated_list(Admin::AuthorSerializer, pagination: pagination, records: records)
   end
@@ -38,24 +39,12 @@ class V1::Admin::AuthorsController < ApplicationController
 
   private
 
-  def authors_for_index
-    Author
-      .by_name_prefix_filter(sanitize_like_prefix_pattern(permitted_filter_name_raw))
-      .order(name: name_sort_direction)
-  end
-
-  def authors_index_etag(scope, pagination, records)
-    [scope, pagination.page, pagination.limit, records.map(&:cache_key_with_version)]
-  end
-
   def author
     @author ||= fetch_author
   end
 
   def fetch_author
-    Author.find(params[:id])
-  rescue ActiveRecord::RecordNotFound
-    raise Errors::NotFoundError.new('Author not found', 'Author', 'id')
+    fetch_record(Author, params[:id], message: 'Author not found', model_name: 'Author')
   end
 
   def author_params

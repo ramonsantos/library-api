@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Loan < ApplicationRecord
+  MAX_BORROWED_BOOKS = 3
+
   belongs_to :reader
   belongs_to :book_copy
 
@@ -21,9 +23,6 @@ class Loan < ApplicationRecord
         expected_return_at: borrowed_at + 7.days
       )
       book_copy.borrowed!
-      reader.update!(
-        current_borrowed_book_copy_ids: reader.current_borrowed_book_copy_ids + [book_copy.id]
-      )
       loan
     end
   end
@@ -35,9 +34,6 @@ class Loan < ApplicationRecord
 
       update!(returned_at: Time.current)
       book_copy.available!
-      reader.update!(
-        current_borrowed_book_copy_ids: reader.current_borrowed_book_copy_ids - [book_copy_id]
-      )
       self
     end
   end
@@ -53,7 +49,7 @@ class Loan < ApplicationRecord
 
   def reader_must_not_exceed_borrow_limit
     return if reader.blank?
-    return if reader.current_borrowed_book_copy_ids.size < MaxBorrowedBooksValidator::MAX_BORROWED_BOOKS
+    return if reader.loans.active.count < MAX_BORROWED_BOOKS
 
     errors.add(:reader, :too_many_borrowed_books)
   end

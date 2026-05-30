@@ -681,7 +681,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
               {
                 title: 'Deletion not allowed',
                 detail: 'This Author cannot be deleted while it has one or more books.',
-                code: 'resource_has_dependent_books',
+                code: 'resource_has_dependent_records',
                 source: {}
               }
             ]

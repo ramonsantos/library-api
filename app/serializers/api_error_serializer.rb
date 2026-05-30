@@ -73,8 +73,8 @@ class ApiErrorSerializer
     [
       {
         title: 'Deletion not allowed',
-        detail: "This #{options[:resource_label]} cannot be deleted while it has one or more books.",
-        code: :resource_has_dependent_books,
+        detail: "This #{options[:resource_label]} cannot be deleted while it has one or more #{options[:dependent_label]}.",
+        code: :resource_has_dependent_records,
         source: {}
       }
     ]

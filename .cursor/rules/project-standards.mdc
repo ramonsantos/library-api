@@ -24,7 +24,7 @@ alwaysApply: true
 - Rails way e service object quando fizer sentido.
 - Antes de criar algo novo, buscar padrão existente.
 - Endpoints devem seguir a especificação **JSON API**.
-- Todos os endpoints devem ser documentados no formato OpenAPI.
+- Todos os endpoints devem ser documentados no formato OpenAPI em [`openapi/`](openapi/) (`admin-api-docs.yml`, `reader-api-docs.yml`).
 
 ## Listagem de recursos (paginação, filtragem, ordenação)
 

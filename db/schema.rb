@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_29_130100) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_30_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -130,7 +130,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_29_130100) do
     t.datetime "created_at", null: false
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
-    t.uuid "reader_id"
+    t.uuid "reader_id", null: false
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"
@@ -144,7 +144,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_29_130100) do
     t.uuid "card_number", null: false
     t.string "cpf", limit: 11, null: false
     t.datetime "created_at", null: false
-    t.uuid "current_borrowed_book_copy_ids", default: [], null: false, array: true
     t.string "email", null: false
     t.string "name", null: false
     t.hstore "preferences", default: {}, null: false
@@ -152,7 +151,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_29_130100) do
     t.index ["card_number"], name: "index_readers_on_card_number", unique: true
     t.index ["cpf"], name: "index_readers_on_cpf", unique: true
     t.index ["email"], name: "index_readers_on_email", unique: true
-    t.check_constraint "cardinality(current_borrowed_book_copy_ids) <= 3", name: "readers_current_borrowed_book_copy_ids_max_three"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

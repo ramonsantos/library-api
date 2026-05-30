@@ -10,7 +10,6 @@ abort('The Rails environment is running in production mode!') if Rails.env.produ
 
 require 'rspec/rails'
 
-require_relative 'support/database_cleaner'
 require_relative 'support/headers_authorization'
 require_relative 'support/request_helper'
 require_relative 'support/matchers/be_correct_response'

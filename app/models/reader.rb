@@ -8,6 +8,4 @@ class Reader < ApplicationRecord
   validates :email, presence: true, uniqueness: true
   validates :cpf, presence: true, uniqueness: true
   validates :card_number, presence: true, uniqueness: true
-
-  validates_with MaxBorrowedBooksValidator
 end

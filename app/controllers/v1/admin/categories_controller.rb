@@ -2,15 +2,16 @@
 
 class V1::Admin::CategoriesController < ApplicationController
   include Admin::PaginatedJsonApiListing
+  include Admin::FetchResource
 
   before_action :authenticate_admin_user!
 
   # GET /admin/categories
   def index
-    scope = categories_for_index
+    scope = name_filtered_scope(Category)
     pagination, records = pagy(:offset, scope, **pagy_list_options)
 
-    return unless stale?(etag: categories_index_etag(scope, pagination, records))
+    return unless stale?(etag: collection_index_etag(scope, pagination, records))
 
     render_paginated_list(Admin::CategorySerializer, pagination: pagination, records: records)
   end
@@ -42,24 +43,12 @@ class V1::Admin::CategoriesController < ApplicationController
 
   private
 
-  def categories_for_index
-    Category
-      .by_name_prefix_filter(sanitize_like_prefix_pattern(permitted_filter_name_raw))
-      .order(name: name_sort_direction)
-  end
-
-  def categories_index_etag(scope, pagination, records)
-    [scope, pagination.page, pagination.limit, records.map(&:cache_key_with_version)]
-  end
-
   def category
     @category ||= fetch_category
   end
 
   def fetch_category
-    Category.find(params[:id])
-  rescue ActiveRecord::RecordNotFound
-    raise Errors::NotFoundError.new('Category not found', 'Category', 'id')
+    fetch_record(Category, params[:id], message: 'Category not found', model_name: 'Category')
   end
 
   def category_params

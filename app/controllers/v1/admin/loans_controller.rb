@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class V1::Admin::LoansController < ApplicationController
+  include Admin::FetchResource
+
   before_action :authenticate_admin_user!
 
   # POST /admin/loans
@@ -24,9 +26,7 @@ class V1::Admin::LoansController < ApplicationController
   end
 
   def fetch_reader
-    Reader.find(reader_id_from_params)
-  rescue ActiveRecord::RecordNotFound
-    raise Errors::NotFoundError.new('Reader not found', 'Reader', 'id')
+    fetch_record(Reader, reader_id_from_params, message: 'Reader not found', model_name: 'Reader')
   end
 
   def book_copy
@@ -34,9 +34,7 @@ class V1::Admin::LoansController < ApplicationController
   end
 
   def fetch_book_copy
-    BookCopy.find(book_copy_id_from_params)
-  rescue ActiveRecord::RecordNotFound
-    raise Errors::NotFoundError.new('BookCopy not found', 'BookCopy', 'id')
+    fetch_record(BookCopy, book_copy_id_from_params, message: 'BookCopy not found', model_name: 'BookCopy')
   end
 
   def loan
@@ -44,9 +42,7 @@ class V1::Admin::LoansController < ApplicationController
   end
 
   def fetch_loan
-    Loan.find(params[:id])
-  rescue ActiveRecord::RecordNotFound
-    raise Errors::NotFoundError.new('Loan not found', 'Loan', 'id')
+    fetch_record(Loan, params[:id], message: 'Loan not found', model_name: 'Loan')
   end
 
   def reader_id_from_params
