@@ -7,6 +7,6 @@ FactoryBot.define do
     cpf { '88073706032' }
     card_number { SecureRandom.uuid }
     preferences { { 'theme' => 'dark' } }
-    current_borrowed_book_ids { [] }
+    current_borrowed_book_copy_ids { [] }
   end
 end

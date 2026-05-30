@@ -28,6 +28,12 @@ Rails.application.routes.draw do
       resources :categories, only: [:create, :destroy, :index, :update]
 
       resources :readers, only: [:create]
+
+      resources :loans, only: [:create] do
+        member do
+          patch :return
+        end
+      end
     end
 
     namespace :reader do

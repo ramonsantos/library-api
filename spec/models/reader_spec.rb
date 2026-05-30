@@ -5,6 +5,7 @@ require 'rails_helper'
 RSpec.describe Reader, type: :model do
   context 'when associations' do
     it { is_expected.to have_one(:reader_user).dependent(:destroy) }
+    it { is_expected.to have_many(:loans).dependent(:restrict_with_exception) }
   end
 
   context 'when validations' do
@@ -25,7 +26,7 @@ RSpec.describe Reader, type: :model do
 
     context 'when custom validators' do
       context 'when MaxBorrowedBooksValidator' do
-        let(:reader) { build(:reader, current_borrowed_book_ids: borrowed_ids) }
+        let(:reader) { build(:reader, current_borrowed_book_copy_ids: borrowed_ids) }
 
         let(:borrowed_ids) do
           [
@@ -38,7 +39,21 @@ RSpec.describe Reader, type: :model do
 
         before { reader.validate }
 
-        it { expect(reader.errors.of_kind?(:current_borrowed_book_ids, :too_many_borrowed_books)).to be(true) }
+        it { expect(reader.errors.of_kind?(:current_borrowed_book_copy_ids, :too_many_borrowed_books)).to be(true) }
+      end
+    end
+
+    context 'when database check constraint' do
+      let(:reader) { create(:reader) }
+
+      let(:borrowed_ids) do
+        Array.new(4) { SecureRandom.uuid }
+      end
+
+      it 'rejects more than three borrowed book copy ids' do
+        expect do
+          reader.update_columns(current_borrowed_book_copy_ids: borrowed_ids)
+        end.to raise_error(ActiveRecord::StatementInvalid)
       end
     end
   end

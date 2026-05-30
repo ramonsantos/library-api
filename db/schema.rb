@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_16_012636) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_29_130100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -113,6 +113,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_16_012636) do
     t.index ["jti"], name: "index_jwt_deny_lists_on_jti", unique: true
   end
 
+  create_table "loans", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "book_copy_id", null: false
+    t.datetime "borrowed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "expected_return_at", null: false
+    t.uuid "reader_id", null: false
+    t.datetime "returned_at"
+    t.datetime "updated_at", null: false
+    t.index ["book_copy_id"], name: "index_loans_on_book_copy_id"
+    t.index ["book_copy_id"], name: "index_loans_on_book_copy_id_active", unique: true, where: "(returned_at IS NULL)"
+    t.index ["reader_id"], name: "index_loans_on_reader_id"
+  end
+
   create_table "reader_users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email", default: "", null: false
@@ -131,7 +144,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_16_012636) do
     t.uuid "card_number", null: false
     t.string "cpf", limit: 11, null: false
     t.datetime "created_at", null: false
-    t.uuid "current_borrowed_book_ids", default: [], null: false, array: true
+    t.uuid "current_borrowed_book_copy_ids", default: [], null: false, array: true
     t.string "email", null: false
     t.string "name", null: false
     t.hstore "preferences", default: {}, null: false
@@ -139,6 +152,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_16_012636) do
     t.index ["card_number"], name: "index_readers_on_card_number", unique: true
     t.index ["cpf"], name: "index_readers_on_cpf", unique: true
     t.index ["email"], name: "index_readers_on_email", unique: true
+    t.check_constraint "cardinality(current_borrowed_book_copy_ids) <= 3", name: "readers_current_borrowed_book_copy_ids_max_three"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -147,5 +161,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_16_012636) do
   add_foreign_key "book_authors", "books"
   add_foreign_key "book_copies", "books"
   add_foreign_key "books", "categories"
+  add_foreign_key "loans", "book_copies"
+  add_foreign_key "loans", "readers"
   add_foreign_key "reader_users", "readers"
 end

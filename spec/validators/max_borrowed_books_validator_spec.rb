@@ -5,15 +5,15 @@ require 'rails_helper'
 RSpec.describe MaxBorrowedBooksValidator do
   subject(:validator) { described_class.new.validate(reader) }
 
-  let(:reader) { build(:reader, current_borrowed_book_ids: borrowed_ids) }
+  let(:reader) { build(:reader, current_borrowed_book_copy_ids: borrowed_ids) }
 
-  context 'when current_borrowed_book_ids is blank' do
+  context 'when current_borrowed_book_copy_ids is blank' do
     let(:borrowed_ids) { [] }
 
     it { expect(validator).to be_nil }
   end
 
-  context 'when current_borrowed_book_ids is at the limit' do
+  context 'when current_borrowed_book_copy_ids is at the limit' do
     let(:borrowed_ids) do
       [
         '11111111-1111-4111-8111-111111111111',
@@ -25,7 +25,7 @@ RSpec.describe MaxBorrowedBooksValidator do
     it { expect(validator).to be_nil }
   end
 
-  context 'when current_borrowed_book_ids exceeds the limit' do
+  context 'when current_borrowed_book_copy_ids exceeds the limit' do
     let(:borrowed_ids) do
       [
         '11111111-1111-4111-8111-111111111111',
@@ -37,6 +37,6 @@ RSpec.describe MaxBorrowedBooksValidator do
 
     before { validator }
 
-    it { expect(reader.errors.of_kind?(:current_borrowed_book_ids, :too_many_borrowed_books)).to be(true) }
+    it { expect(reader.errors.of_kind?(:current_borrowed_book_copy_ids, :too_many_borrowed_books)).to be(true) }
   end
 end

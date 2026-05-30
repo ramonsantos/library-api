@@ -5,6 +5,7 @@ require 'rails_helper'
 RSpec.describe BookCopy, type: :model do
   context 'associations' do
     it { is_expected.to belong_to(:book) }
+    it { is_expected.to have_many(:loans).dependent(:restrict_with_exception) }
   end
 
   context 'validations' do

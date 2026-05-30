@@ -27,6 +27,8 @@ tags:
     description: Sessão do administrador
   - name: readers
     description: Leitores
+  - name: loans
+    description: Empréstimos de exemplares
 
 servers:
   - url: http://localhost:3000
@@ -1264,6 +1266,199 @@ paths:
                         source:
                           pointer: /data/attributes/name
 
+  /admin/loans:
+    post:
+      tags:
+        - loans
+      summary: Registra empréstimo de exemplar
+      description: |
+        Registra o empréstimo de um exemplar para um leitor. A data de empréstimo e a previsão de devolução
+        (sete dias após o empréstimo) são definidas pelo servidor. O corpo segue JSON:API com `relationships`
+        para leitor e exemplar. Requer cabeçalho `X-Version: v1` e token de administrador.
+      operationId: createAdminLoan
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLoanRequest'
+            examples:
+              default:
+                summary: Empréstimo válido
+                value:
+                  data:
+                    type: loan
+                    relationships:
+                      reader:
+                        data:
+                          type: reader
+                          id: 660e8400-e29b-41d4-a716-446655440001
+                      book_copy:
+                        data:
+                          type: book_copy
+                          id: 770e8400-e29b-41d4-a716-446655440002
+      responses:
+        '201':
+          description: Empréstimo registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 880e8400-e29b-41d4-a716-446655440003
+                      type: loan
+                      attributes:
+                        borrowed_at: '2026-05-29T12:00:00.000Z'
+                        expected_return_at: '2026-06-05T12:00:00.000Z'
+                        returned_at: null
+                      relationships:
+                        reader:
+                          data:
+                            type: reader
+                            id: 660e8400-e29b-41d4-a716-446655440001
+                        book_copy:
+                          data:
+                            type: book_copy
+                            id: 770e8400-e29b-41d4-a716-446655440002
+        '400':
+          description: Requisição inválida — estrutura do JSON ausente ou incorreta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                missingRelationships:
+                  summary: Bloco `relationships` ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'relationships' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/relationships
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Leitor ou exemplar não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                readerNotFound:
+                  summary: Leitor inexistente
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Reader with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '422':
+          description: |
+            Entidade não processável — exemplar indisponível ou leitor já possui o máximo de exemplares emprestados (3).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                bookCopyUnavailable:
+                  summary: Exemplar indisponível
+                  value:
+                    errors:
+                      - title: Book copy unavailable
+                        detail: The book copy is not available for loan
+                        code: book_copy_not_available
+                        source:
+                          pointer: /data/attributes/book_copy
+                borrowLimitReached:
+                  summary: Limite de empréstimos atingido
+                  value:
+                    errors:
+                      - title: Borrow limit reached
+                        detail: The reader already has the maximum number of borrowed book copies
+                        code: too_many_borrowed_books
+                        source:
+                          pointer: /data/attributes/reader
+
+  /admin/loans/{id}/return:
+    parameters:
+      - $ref: '#/components/parameters/LoanId'
+
+    patch:
+      tags:
+        - loans
+      summary: Devolve exemplar emprestado
+      description: |
+        Registra a devolução de um empréstimo ativo. A data de devolução é definida pelo servidor.
+        Requer cabeçalho `X-Version: v1` e token de administrador.
+      operationId: returnAdminLoan
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+      responses:
+        '200':
+          description: Empréstimo devolvido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 880e8400-e29b-41d4-a716-446655440003
+                      type: loan
+                      attributes:
+                        borrowed_at: '2026-05-29T12:00:00.000Z'
+                        expected_return_at: '2026-06-05T12:00:00.000Z'
+                        returned_at: '2026-06-01T10:30:00.000Z'
+                      relationships:
+                        reader:
+                          data:
+                            type: reader
+                            id: 660e8400-e29b-41d4-a716-446655440001
+                        book_copy:
+                          data:
+                            type: book_copy
+                            id: 770e8400-e29b-41d4-a716-446655440002
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Empréstimo não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                notFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Loan with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '422':
+          description: Empréstimo já devolvido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                alreadyReturned:
+                  summary: Devolução repetida
+                  value:
+                    errors:
+                      - title: Loan already returned
+                        detail: This loan has already been returned
+                        code: already_returned
+                        source:
+                          pointer: /data/attributes/returned_at
+
   /admin/categories/{id}:
     parameters:
       - $ref: '#/components/parameters/CategoryId'
@@ -1488,6 +1683,15 @@ components:
       name: book_id
       required: true
       description: Identificador UUID do livro ao qual o exemplar pertence
+      schema:
+        type: string
+        format: uuid
+
+    LoanId:
+      in: path
+      name: id
+      required: true
+      description: Identificador UUID do empréstimo
       schema:
         type: string
         format: uuid
@@ -2170,6 +2374,140 @@ components:
                         type:
                           type: string
                           example: book
+                        id:
+                          type: string
+                          format: uuid
+
+    CreateLoanRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - relationships
+          properties:
+            type:
+              type: string
+              example: loan
+            relationships:
+              type: object
+              required:
+                - reader
+                - book_copy
+              properties:
+                reader:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          example: reader
+                        id:
+                          type: string
+                          format: uuid
+                book_copy:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          example: book_copy
+                        id:
+                          type: string
+                          format: uuid
+
+    LoanResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - id
+            - type
+            - attributes
+            - relationships
+          properties:
+            id:
+              type: string
+              format: uuid
+            type:
+              type: string
+              example: loan
+            attributes:
+              type: object
+              required:
+                - borrowed_at
+                - expected_return_at
+                - returned_at
+              properties:
+                borrowed_at:
+                  type: string
+                  format: date-time
+                  description: Data e hora em que o exemplar foi emprestado.
+                expected_return_at:
+                  type: string
+                  format: date-time
+                  description: Data prevista para devolução (sete dias após o empréstimo, salvo alteração futura).
+                returned_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: Data e hora da devolução; `null` enquanto o empréstimo estiver ativo.
+            relationships:
+              type: object
+              required:
+                - reader
+                - book_copy
+              properties:
+                reader:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          example: reader
+                        id:
+                          type: string
+                          format: uuid
+                book_copy:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          example: book_copy
                         id:
                           type: string
                           format: uuid
