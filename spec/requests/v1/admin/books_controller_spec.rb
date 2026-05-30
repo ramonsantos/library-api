@@ -411,9 +411,10 @@ RSpec.describe V1::Admin::BooksController, type: :request do
           }
         end
 
-        before { book_record }
-
-        before { subject }
+        before do
+          book_record
+          subject
+        end
 
         it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
@@ -549,6 +550,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
 
       context 'when "Unauthorized" error' do
         let(:headers) { v1_base_headers }
+
         let(:attributes) do
           {
             title: 'Memórias Póstumas',

@@ -182,7 +182,6 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
       context 'with filtering params' do
         let(:params) { { filter: { name: 'hug' } } }
-
         let(:expected_data) { [expected_author_1] }
         let(:expected_total_count) { 1 }
         let(:expected_total_pages) { 1 }

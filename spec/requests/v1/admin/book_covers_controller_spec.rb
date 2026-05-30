@@ -107,6 +107,7 @@ RSpec.describe V1::Admin::BookCoversController, type: :request do
 
     context 'when book does not exist' do
       let(:book_id) { '00000000-0000-0000-0000-000000000000' }
+
       let(:cover_file) do
         Rack::Test::UploadedFile.new(
           Rails.root.join('spec/fixtures/files/test_cover.png'),
@@ -157,6 +158,7 @@ RSpec.describe V1::Admin::BookCoversController, type: :request do
 
     context 'when unauthorized' do
       let(:multipart_headers) { { 'X-Version' => 'v1' } }
+
       let(:cover_file) do
         Rack::Test::UploadedFile.new(
           Rails.root.join('spec/fixtures/files/test_cover.png'),

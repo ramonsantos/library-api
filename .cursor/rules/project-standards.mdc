@@ -26,6 +26,13 @@ alwaysApply: true
 - Endpoints devem seguir a especificação **JSON API**.
 - Todos os endpoints devem ser documentados no formato OpenAPI em [`openapi/`](openapi/) (`admin-api-docs.yml`, `reader-api-docs.yml`).
 
+## Scaffolding (Rails generate)
+
+- Preferir **`bin/rails generate`** (ou `rails g`) para criar artefatos Rails — **models**, **migrations**, **controllers**, **serializers**, **specs** e equivalentes — em vez de criar os arquivos manualmente.
+- Usar o gerador adequado ao tipo de artefato (ex.: `model`, `migration`, `controller`, `rspec:model`, `rspec:request`), alinhado ao que o projeto já adota.
+- Ajustar o conteúdo gerado depois (validações, associações, índices, namespaces), mas manter o **timestamp da migration**, **nome de classe/arquivo** e **estrutura base** que o gerador produz.
+- Criar arquivos à mão só quando não houver gerador aplicável ou quando a tarefa for editar artefato existente — não substituir o fluxo padrão do Rails por arquivos escritos do zero.
+
 ## Listagem de recursos (paginação, filtragem, ordenação)
 
 ### Paginação
