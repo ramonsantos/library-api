@@ -2,6 +2,7 @@
 
 class BookCopy < ApplicationRecord
   belongs_to :book
+  has_many :loans, dependent: :restrict_with_exception
 
   validates :rfid_tag, presence: true, uniqueness: true
 

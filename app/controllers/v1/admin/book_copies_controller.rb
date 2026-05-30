@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class V1::Admin::BookCopiesController < ApplicationController
+  include Admin::FetchResource
+
   before_action :authenticate_admin_user!
 
   # POST /admin/books/:book_id/book_copies
@@ -19,9 +21,7 @@ class V1::Admin::BookCopiesController < ApplicationController
   end
 
   def fetch_book
-    Book.find(params[:book_id])
-  rescue ActiveRecord::RecordNotFound
-    raise Errors::NotFoundError.new('Book not found', 'Book', 'id')
+    fetch_record(Book, params[:book_id], message: 'Book not found', model_name: 'Book')
   end
 
   def book_copy_params

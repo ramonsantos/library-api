@@ -2,6 +2,7 @@
 
 class V1::Admin::AuthorsController < ApplicationController
   include IndexConcern
+  include Admin::FetchResource
 
   before_action :authenticate_admin_user!
 
@@ -47,9 +48,7 @@ class V1::Admin::AuthorsController < ApplicationController
   end
 
   def fetch_author
-    Author.find(params[:id])
-  rescue ActiveRecord::RecordNotFound
-    raise Errors::NotFoundError.new('Author not found', 'Author', 'id')
+    fetch_record(Author, params[:id], message: 'Author not found', model_name: 'Author')
   end
 
   def author_params

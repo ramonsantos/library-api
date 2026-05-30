@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_16_012636) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_30_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -113,11 +113,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_16_012636) do
     t.index ["jti"], name: "index_jwt_deny_lists_on_jti", unique: true
   end
 
+  create_table "loans", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "book_copy_id", null: false
+    t.datetime "borrowed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "expected_return_at", null: false
+    t.uuid "reader_id", null: false
+    t.datetime "returned_at"
+    t.datetime "updated_at", null: false
+    t.index ["book_copy_id"], name: "index_loans_on_book_copy_id"
+    t.index ["book_copy_id"], name: "index_loans_on_book_copy_id_active", unique: true, where: "(returned_at IS NULL)"
+    t.index ["reader_id"], name: "index_loans_on_reader_id"
+  end
+
   create_table "reader_users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
-    t.uuid "reader_id"
+    t.uuid "reader_id", null: false
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"
@@ -131,7 +144,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_16_012636) do
     t.uuid "card_number", null: false
     t.string "cpf", limit: 11, null: false
     t.datetime "created_at", null: false
-    t.uuid "current_borrowed_book_ids", default: [], null: false, array: true
     t.string "email", null: false
     t.string "name", null: false
     t.hstore "preferences", default: {}, null: false
@@ -147,5 +159,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_16_012636) do
   add_foreign_key "book_authors", "books"
   add_foreign_key "book_copies", "books"
   add_foreign_key "books", "categories"
+  add_foreign_key "loans", "book_copies"
+  add_foreign_key "loans", "readers"
   add_foreign_key "reader_users", "readers"
 end

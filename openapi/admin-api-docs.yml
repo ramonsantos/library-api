@@ -3,6 +3,16 @@ info:
   title: API de Biblioteca — Admin
   description: |
     Documentação dos endpoints administrativos da API de Biblioteca (versão v1 via cabeçalho `X-Version`).
+
+    ## Autenticação
+
+    1. Chame `POST /admin/sign_in` com `admin_user.email` e `admin_user.password` no corpo JSON.
+    2. Na resposta `201`, copie o valor de `data.token` (JWT).
+    3. Nesta documentação, clique em **Authorize**, selecione **bearerAuth** e cole o token **sem** o prefixo `Bearer `
+       (a interface envia `Authorization: Bearer <token>` automaticamente).
+    4. Teste os demais endpoints; mantenha também o cabeçalho `X-Version: v1` em cada requisição.
+
+    O endpoint `POST /admin/sign_in` é público e não exige token.
   version: '1.0'
 tags:
   - name: authors
@@ -17,10 +27,15 @@ tags:
     description: Sessão do administrador
   - name: readers
     description: Leitores
+  - name: loans
+    description: Empréstimos de exemplares
 
 servers:
   - url: http://localhost:3000
     description: Ambiente de desenvolvimento
+
+security:
+  - bearerAuth: []
 
 paths:
   /admin/sign_in:
@@ -33,6 +48,7 @@ paths:
         (campo `data.token`) para enviar nas demais requisições no cabeçalho `Authorization: Bearer <token>`.
         Requer o cabeçalho `X-Version: v1`. Validade do token conforme política do serviço (ex.: 15 minutos).
       operationId: adminSignIn
+      security: []
       parameters:
         - $ref: '#/components/parameters/XVersion'
         - $ref: '#/components/parameters/ContentTypeJson'
@@ -87,15 +103,14 @@ paths:
         Invalida o JWT atual (lista de revogação). Requer `Authorization: Bearer <token>` obtido em
         `POST /admin/sign_in` e o cabeçalho `X-Version: v1`.
       operationId: adminSignOut
-      security:
-        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/XVersion'
         - $ref: '#/components/parameters/ContentTypeJson'
-        - $ref: '#/components/parameters/AuthorizationBearer'
       responses:
         '204':
           description: Sessão encerrada; corpo vazio
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /admin/categories:
     get:
@@ -106,6 +121,7 @@ paths:
         Lista categorias com paginação via `page[offset]` (página, a partir de 1) e `page[limit]` (padrão 20,
         máximo 50), metadados e links na raiz da resposta. Ordenação opcional por nome (`sort`): `name` ascendente
         (A–Z) ou `-name` descendente (Z–A); sem `sort`, aplica-se ordem ascendente por nome.
+        Valores de `sort` diferentes de `name` ou `-name` são ignorados e a ordem ascendente por nome é mantida.
         Opcionalmente filtra por nome (`filter[name]`): comparação pelo **início** do nome (prefixo),
         incluindo o caso do nome completo. Requer cabeçalho `X-Version: v1`.
         Revalidação opcional: o cliente pode enviar no cabeçalho `If-None-Match` o valor exato do `ETag`
@@ -150,9 +166,9 @@ paths:
                       current_page_items: 1
                     links:
                       first:
-                        href: /admin/categories?page%5Boffset%5D=1&page%5Blimit%5D=20
+                        href: /admin/categories?page[offset]=1&page[limit]=20
                       last:
-                        href: /admin/categories?page%5Boffset%5D=1&page%5Blimit%5D=20
+                        href: /admin/categories?page[offset]=1&page[limit]=20
                       next: null
                       prev: null
         '304':
@@ -165,6 +181,8 @@ paths:
               description: Mesmo significado que na resposta `200` — confirmação da versão em cache.
               schema:
                 type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags:
         - categories
@@ -223,6 +241,8 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '409':
           description: |
             Conflito — já existe categoria com o mesmo `code` e/ou o mesmo `name` informados.
@@ -231,23 +251,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
               examples:
-                duplicateCode:
-                  summary: Recurso duplicado — mensagem genérica
+                duplicateCategory:
+                  summary: Categoria duplicada
                   value:
                     errors:
                       - title: Resource already exists
                         detail: This Category already exists
                         code: resource_already_exists
                         source: {}
-                validationUniqueness:
-                  summary: Código duplicado — erro com `pointer` no atributo
-                  value:
-                    errors:
-                      - title: Resource already exists
-                        detail: The Category already exists
-                        code: resource_already_exists
-                        source:
-                          pointer: /data/attributes/code
         '422':
           description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
           content:
@@ -255,8 +266,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
               examples:
-                onlyPresenceErrors:
-                  summary: Atributos obrigatórios em branco
+                blankName:
+                  summary: Nome em branco
                   value:
                     errors:
                       - title: Attribute is required
@@ -264,11 +275,6 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/attributes/name
-                      - title: Attribute is required
-                        detail: The attribute 'code' can't be blank
-                        code: attribute_blank
-                        source:
-                          pointer: /data/attributes/code
 
   /admin/books:
     post:
@@ -355,6 +361,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
               examples:
+                missingData:
+                  summary: Atributo raiz `data` ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'data' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data
                 missingRelationships:
                   summary: Bloco relationships ausente
                   value:
@@ -364,6 +379,8 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/relationships
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Categoria ou autor informado não encontrado
           content:
@@ -421,6 +438,15 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/attributes/isbn
+                emptyAuthors:
+                  summary: Lista de autores vazia
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'authors' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/authors
 
   /admin/books/{id}:
     parameters:
@@ -467,6 +493,8 @@ paths:
                           data:
                             - type: author
                               id: 550e8400-e29b-41d4-a716-446655440001
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Livro não encontrado
           content:
@@ -549,6 +577,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Livro não encontrado
           content:
@@ -594,6 +624,8 @@ paths:
       responses:
         '204':
           description: Livro removido (sem corpo)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Livro não encontrado
           content:
@@ -619,7 +651,10 @@ paths:
       summary: Envia a imagem de capa do livro
       description: |
         Envia um arquivo de imagem (`multipart/form-data`, campo de formulário `cover`) para ser usado como capa
-        do livro identificado por `book_id` na URL. São aceitos apenas PNG e JPEG; o tamanho máximo do arquivo é 2 MB.
+        do livro identificado por `book_id` na URL. Este é o único endpoint administrativo que usa corpo
+        `multipart/form-data` em vez de JSON:API. São aceitos apenas PNG e JPEG; o tamanho máximo do arquivo é 2 MB.
+        A validação de tipo e tamanho ocorre no servidor ao persistir o livro; arquivos inválidos respondem
+        `415 Unsupported Media Type` ou `413 Content Too Large`, com erros no formato desta especificação.
         Em caso de sucesso (`200`), a resposta segue o mesmo formato JSON:API de um livro (`data` com atributos e
         relacionamentos); o atributo `cover_image_url` contém uma URL absoluta desta API para obter a imagem
         (autenticação conforme a política vigente para leitura de blobs).
@@ -688,11 +723,7 @@ paths:
                         source:
                           pointer: /data/attributes/cover
         '401':
-          description: Não autenticado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JsonApiErrorsResponse'
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Livro não encontrado
           content:
@@ -818,6 +849,8 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/attributes
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Livro informado em `book_id` não encontrado
           content:
@@ -873,6 +906,7 @@ paths:
         Lista autores com paginação via `page[offset]` (página, a partir de 1) e `page[limit]` (padrão 20,
         máximo 50), metadados e links na raiz da resposta. Ordenação opcional por nome (`sort`): `name` ascendente
         (A–Z) ou `-name` descendente (Z–A); sem `sort`, aplica-se ordem ascendente por nome.
+        Valores de `sort` diferentes de `name` ou `-name` são ignorados e a ordem ascendente por nome é mantida.
         Opcionalmente filtra por nome (`filter[name]`): comparação pelo **início** do nome (prefixo),
         incluindo o caso do nome completo. Requer cabeçalho `X-Version: v1`.
         Revalidação opcional: o cliente pode enviar no cabeçalho `If-None-Match` o valor exato do `ETag`
@@ -918,9 +952,9 @@ paths:
                       current_page_items: 1
                     links:
                       first:
-                        href: /admin/authors?page%5Boffset%5D=1&page%5Blimit%5D=20
+                        href: /admin/authors?page[offset]=1&page[limit]=20
                       last:
-                        href: /admin/authors?page%5Boffset%5D=1&page%5Blimit%5D=20
+                        href: /admin/authors?page[offset]=1&page[limit]=20
                       next: null
                       prev: null
         '304':
@@ -933,6 +967,8 @@ paths:
               description: Mesmo significado que na resposta `200` — confirmação da versão em cache.
               schema:
                 type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags:
         - authors
@@ -960,7 +996,7 @@ paths:
                     attributes:
                       name: Maria Silva
                       nationality: Brasileira
-                      biography: Escritora de romance histórico.
+                      biography: Escritora de ficção científica.
       responses:
         '201':
           description: Autor criado
@@ -977,7 +1013,7 @@ paths:
                       attributes:
                         name: Maria Silva
                         nationality: Brasileira
-                        biography: Escritora de romance histórico.
+                        biography: Escritora de ficção científica.
         '400':
           description: Requisição inválida — estrutura do JSON ausente ou incorreta (ex. falta de `data`)
           content:
@@ -994,6 +1030,8 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '422':
           description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
           content:
@@ -1056,6 +1094,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Autor não encontrado
           content:
@@ -1101,6 +1141,8 @@ paths:
       responses:
         '204':
           description: Autor removido (sem corpo)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Autor não encontrado
           content:
@@ -1129,7 +1171,7 @@ paths:
                     errors:
                       - title: Deletion not allowed
                         detail: This Author cannot be deleted while it has one or more books.
-                        code: resource_has_dependent_books
+                        code: resource_has_dependent_records
                         source: {}
 
   /admin/readers:
@@ -1157,10 +1199,10 @@ paths:
                   data:
                     type: reader
                     attributes:
-                      name: João da Silva
-                      email: joao.silva@example.com
-                      cpf: '88073706032'
-                      card_number: 550e8400-e29b-41d4-a716-446655440000
+                      name: Maria Souza
+                      email: maria.souza@example.com
+                      cpf: '52998224725'
+                      card_number: 550e8400-e29b-41d4-a716-446655440001
       responses:
         '201':
           description: Leitor cadastrado
@@ -1175,10 +1217,10 @@ paths:
                       id: 660e8400-e29b-41d4-a716-446655440001
                       type: reader
                       attributes:
-                        name: João da Silva
-                        email: joao.silva@example.com
-                        cpf: '88073706032'
-                        card_number: 550e8400-e29b-41d4-a716-446655440000
+                        name: Maria Souza
+                        email: maria.souza@example.com
+                        cpf: '52998224725'
+                        card_number: 550e8400-e29b-41d4-a716-446655440001
         '400':
           description: Requisição inválida — estrutura do JSON ausente ou incorreta (ex. falta de `data`)
           content:
@@ -1195,6 +1237,8 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '409':
           description: Conflito — e-mail, CPF ou número do cartão já cadastrado para outro leitor
           content:
@@ -1226,6 +1270,207 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/attributes/name
+
+  /admin/loans:
+    post:
+      tags:
+        - loans
+      summary: Registra empréstimo de exemplar
+      description: |
+        Registra o empréstimo de um exemplar para um leitor. A data de empréstimo e a previsão de devolução
+        (sete dias após o empréstimo) são definidas pelo servidor. O corpo segue JSON:API com `relationships`
+        para leitor e exemplar. Requer cabeçalho `X-Version: v1` e token de administrador.
+      operationId: createAdminLoan
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLoanRequest'
+            examples:
+              default:
+                summary: Empréstimo válido
+                value:
+                  data:
+                    type: loan
+                    relationships:
+                      reader:
+                        data:
+                          type: reader
+                          id: 660e8400-e29b-41d4-a716-446655440001
+                      book_copy:
+                        data:
+                          type: book_copy
+                          id: 770e8400-e29b-41d4-a716-446655440002
+      responses:
+        '201':
+          description: Empréstimo registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 880e8400-e29b-41d4-a716-446655440003
+                      type: loan
+                      attributes:
+                        borrowed_at: '2026-05-29T12:00:00.000Z'
+                        expected_return_at: '2026-06-05T12:00:00.000Z'
+                        returned_at: null
+                      relationships:
+                        reader:
+                          data:
+                            type: reader
+                            id: 660e8400-e29b-41d4-a716-446655440001
+                        book_copy:
+                          data:
+                            type: book_copy
+                            id: 770e8400-e29b-41d4-a716-446655440002
+        '400':
+          description: Requisição inválida — estrutura do JSON ausente ou incorreta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                missingRelationships:
+                  summary: Bloco `relationships` ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'relationships' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/relationships
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Leitor ou exemplar não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                readerNotFound:
+                  summary: Leitor inexistente
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Reader with the given id was not found
+                        code: resource_not_found
+                        source: {}
+                bookCopyNotFound:
+                  summary: Exemplar inexistente
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The BookCopy with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '422':
+          description: |
+            Entidade não processável — exemplar indisponível ou leitor já possui o máximo de exemplares emprestados (3).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                bookCopyUnavailable:
+                  summary: Exemplar indisponível
+                  value:
+                    errors:
+                      - title: Book copy unavailable
+                        detail: The book copy is not available for loan
+                        code: book_copy_not_available
+                        source:
+                          pointer: /data/attributes/book_copy
+                borrowLimitReached:
+                  summary: Limite de empréstimos atingido
+                  value:
+                    errors:
+                      - title: Borrow limit reached
+                        detail: The reader already has the maximum number of borrowed book copies
+                        code: too_many_borrowed_books
+                        source:
+                          pointer: /data/attributes/reader
+
+  /admin/loans/{id}/return:
+    parameters:
+      - $ref: '#/components/parameters/LoanId'
+
+    patch:
+      tags:
+        - loans
+      summary: Devolve exemplar emprestado
+      description: |
+        Registra a devolução de um empréstimo ativo. A data de devolução é definida pelo servidor.
+        Requer cabeçalho `X-Version: v1` e token de administrador.
+      operationId: returnAdminLoan
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+      responses:
+        '200':
+          description: Empréstimo devolvido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 880e8400-e29b-41d4-a716-446655440003
+                      type: loan
+                      attributes:
+                        borrowed_at: '2026-05-29T12:00:00.000Z'
+                        expected_return_at: '2026-06-05T12:00:00.000Z'
+                        returned_at: '2026-06-01T10:30:00.000Z'
+                      relationships:
+                        reader:
+                          data:
+                            type: reader
+                            id: 660e8400-e29b-41d4-a716-446655440001
+                        book_copy:
+                          data:
+                            type: book_copy
+                            id: 770e8400-e29b-41d4-a716-446655440002
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Empréstimo não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                notFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Loan with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '422':
+          description: Empréstimo já devolvido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                alreadyReturned:
+                  summary: Devolução repetida
+                  value:
+                    errors:
+                      - title: Loan already returned
+                        detail: This loan has already been returned
+                        code: already_returned
+                        source:
+                          pointer: /data/attributes/returned_at
 
   /admin/categories/{id}:
     parameters:
@@ -1271,6 +1516,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Categoria não encontrada
           content:
@@ -1293,12 +1540,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
               examples:
-                duplicateAttributes:
-                  summary: Código e nome já existem em outra categoria
+                duplicateCategory:
+                  summary: Categoria duplicada
                   value:
                     errors:
                       - title: Resource already exists
-                        detail: The Category already exists
+                        detail: This Category already exists
                         code: resource_already_exists
                         source: {}
 
@@ -1333,6 +1580,8 @@ paths:
       responses:
         '204':
           description: Categoria removida (sem corpo)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Categoria não encontrada
           content:
@@ -1361,7 +1610,7 @@ paths:
                     errors:
                       - title: Deletion not allowed
                         detail: This Category cannot be deleted while it has one or more books.
-                        code: resource_has_dependent_books
+                        code: resource_has_dependent_records
                         source: {}
 
 components:
@@ -1370,7 +1619,28 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Token JWT retornado por `POST /admin/sign_in`
+      description: |
+        JWT obtido em `POST /admin/sign_in` (campo `data.token`).
+        No botão **Authorize**, informe apenas o token; o prefixo `Bearer ` é adicionado ao cabeçalho `Authorization`.
+
+  responses:
+    Unauthorized:
+      description: |
+        Não autenticado — token JWT ausente, inválido ou expirado. Envie `Authorization: Bearer <token>`
+        obtido em `POST /admin/sign_in`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/JsonApiErrorsResponse'
+          examples:
+            default:
+              summary: Não autorizado
+              value:
+                errors:
+                  - title: Unauthorized
+                    detail: Invalid email or password
+                    code: unauthorized
+                    source: {}
 
   parameters:
     XVersion:
@@ -1393,16 +1663,6 @@ components:
         enum:
           - application/json
       example: application/json
-
-    AuthorizationBearer:
-      in: header
-      name: Authorization
-      required: true
-      description: |
-        Token JWT obtido em `POST /admin/sign_in`, no formato `Bearer <token>`.
-      schema:
-        type: string
-      example: Bearer eyJhbGciOiJIUzI1NiJ9.example.signature
 
     CategoryId:
       in: path
@@ -1436,6 +1696,15 @@ components:
       name: book_id
       required: true
       description: Identificador UUID do livro ao qual o exemplar pertence
+      schema:
+        type: string
+        format: uuid
+
+    LoanId:
+      in: path
+      name: id
+      required: true
+      description: Identificador UUID do empréstimo
       schema:
         type: string
         format: uuid
@@ -1665,18 +1934,19 @@ components:
               properties:
                 name:
                   type: string
-                  example: João da Silva
+                  example: Maria Souza
                 email:
                   type: string
                   format: email
-                  example: joao.silva@example.com
+                  example: maria.souza@example.com
                 cpf:
                   type: string
-                  example: '88073706032'
+                  example: '52998224725'
                 card_number:
                   type: string
                   format: uuid
                   description: Identificador do cartão do leitor (UUID)
+                  example: 550e8400-e29b-41d4-a716-446655440001
 
     ReaderCreatedResponse:
       type: object
@@ -2121,6 +2391,140 @@ components:
                           type: string
                           format: uuid
 
+    CreateLoanRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - relationships
+          properties:
+            type:
+              type: string
+              example: loan
+            relationships:
+              type: object
+              required:
+                - reader
+                - book_copy
+              properties:
+                reader:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          example: reader
+                        id:
+                          type: string
+                          format: uuid
+                book_copy:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          example: book_copy
+                        id:
+                          type: string
+                          format: uuid
+
+    LoanResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - id
+            - type
+            - attributes
+            - relationships
+          properties:
+            id:
+              type: string
+              format: uuid
+            type:
+              type: string
+              example: loan
+            attributes:
+              type: object
+              required:
+                - borrowed_at
+                - expected_return_at
+                - returned_at
+              properties:
+                borrowed_at:
+                  type: string
+                  format: date-time
+                  description: Data e hora em que o exemplar foi emprestado.
+                expected_return_at:
+                  type: string
+                  format: date-time
+                  description: Data prevista para devolução (sete dias após o empréstimo, salvo alteração futura).
+                returned_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: Data e hora da devolução; `null` enquanto o empréstimo estiver ativo.
+            relationships:
+              type: object
+              required:
+                - reader
+                - book_copy
+              properties:
+                reader:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          example: reader
+                        id:
+                          type: string
+                          format: uuid
+                book_copy:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          example: book_copy
+                        id:
+                          type: string
+                          format: uuid
+
     CategoryResponse:
       $ref: '#/components/schemas/CategoryCreatedResponse'
 
@@ -2206,7 +2610,7 @@ components:
         href:
           type: string
           format: uri-reference
-          example: /admin/categories?page%5Boffset%5D=1&page%5Blimit%5D=20
+          example: /admin/categories?page[offset]=1&page[limit]=20
 
     UpdateCategoryRequest:
       type: object

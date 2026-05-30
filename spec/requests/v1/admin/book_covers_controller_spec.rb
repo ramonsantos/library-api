@@ -107,6 +107,7 @@ RSpec.describe V1::Admin::BookCoversController, type: :request do
 
     context 'when book does not exist' do
       let(:book_id) { '00000000-0000-0000-0000-000000000000' }
+
       let(:cover_file) do
         Rack::Test::UploadedFile.new(
           Rails.root.join('spec/fixtures/files/test_cover.png'),
@@ -127,12 +128,9 @@ RSpec.describe V1::Admin::BookCoversController, type: :request do
         }
       end
 
-      it 'returns not found' do
-        request
+      before { request }
 
-        expect(response).to have_http_status(:not_found)
-        expect(parsed_response).to eq(expected_body)
-      end
+      it { expect(response).to be_correct_response(:not_found, expected_body) }
     end
 
     context 'when cover param is missing' do
@@ -153,16 +151,14 @@ RSpec.describe V1::Admin::BookCoversController, type: :request do
         }
       end
 
-      it 'returns bad request' do
-        request
+      before { request }
 
-        expect(response).to have_http_status(:bad_request)
-        expect(parsed_response).to eq(expected_body)
-      end
+      it { expect(response).to be_correct_response(:bad_request, expected_body) }
     end
 
     context 'when unauthorized' do
       let(:multipart_headers) { { 'X-Version' => 'v1' } }
+
       let(:cover_file) do
         Rack::Test::UploadedFile.new(
           Rails.root.join('spec/fixtures/files/test_cover.png'),
@@ -183,12 +179,9 @@ RSpec.describe V1::Admin::BookCoversController, type: :request do
         }
       end
 
-      it 'returns unauthorized' do
-        request
+      before { request }
 
-        expect(response).to have_http_status(:unauthorized)
-        expect(parsed_response).to eq(expected_body)
-      end
+      it { expect(response).to be_correct_response(:unauthorized, expected_body) }
     end
   end
 end

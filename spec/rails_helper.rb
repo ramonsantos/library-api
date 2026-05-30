@@ -3,13 +3,17 @@
 ENV['RAILS_ENV'] ||= 'test'
 
 require 'spec_helper'
+require_relative 'support/coverage'
 require_relative '../config/environment'
 
 abort('The Rails environment is running in production mode!') if Rails.env.production?
 
 require 'rspec/rails'
 
-Rails.root.glob('spec/support/**/*.rb').each { |f| require f }
+require_relative 'support/headers_authorization'
+require_relative 'support/request_helper'
+require_relative 'support/matchers/be_correct_response'
+require_relative 'support/shoulda_matchers'
 
 begin
   ActiveRecord::Migration.maintain_test_schema!

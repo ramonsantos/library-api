@@ -24,6 +24,33 @@ Aplica-se a qualquer arquivo `spec/**/*_spec.rb`. Regras mais específicas (cont
 - **Não usar** `I18n.t('...')` nem chaves de tradução nas asserções.
 - Usar o **valor literal** da mensagem (o texto que o usuário ou a lib exibe), ex.: `'must be a string'`, `'is missing'`.
 
+## Agrupamento e espaçamento de `let`
+
+Dentro de cada `describe` / `context`, em cada sequência consecutiva de `let`s:
+
+- **`let` de uma linha** (`let(:nome) { ... }` na mesma linha) vêm **sempre antes** dos `let` de múltiplas linhas.
+- **`let` de uma linha** podem ficar **colados** um abaixo do outro, sem linha em branco entre eles.
+- Após o **último** `let` de uma linha do grupo, deve haver **linha em branco** antes do que vier em seguida (outro tipo de declaração, `let` de múltiplas linhas, `before`, `it`, `context`, etc.).
+- **`let` de múltiplas linhas** (`do`/`end`) devem ter **linha em branco antes e depois** da declaração.
+
+```ruby
+# Bom
+let(:params) { {} }
+let(:default_name) { 'Example' }
+
+let(:expected_body) do
+  {
+    data: expected_data
+  }
+end
+
+context 'when success' do
+  it 'returns the resource' do
+    # ...
+  end
+end
+```
+
 ## Composição de `let` (evitar `merge` no mesmo `let`)
 
 **Evitar:** um único `let(:attrs)` base e, em outro exemplo, `attrs.merge(chave: valor)` para mudar cenário.

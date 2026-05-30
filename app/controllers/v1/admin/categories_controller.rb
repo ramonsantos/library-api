@@ -2,6 +2,7 @@
 
 class V1::Admin::CategoriesController < ApplicationController
   include IndexConcern
+  include Admin::FetchResource
 
   before_action :authenticate_admin_user!
 
@@ -51,9 +52,7 @@ class V1::Admin::CategoriesController < ApplicationController
   end
 
   def fetch_category
-    Category.find(params[:id])
-  rescue ActiveRecord::RecordNotFound
-    raise Errors::NotFoundError.new('Category not found', 'Category', 'id')
+    fetch_record(Category, params[:id], message: 'Category not found', model_name: 'Category')
   end
 
   def category_params

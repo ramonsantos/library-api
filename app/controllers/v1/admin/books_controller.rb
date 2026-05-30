@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class V1::Admin::BooksController < ApplicationController
+  include Admin::FetchResource
+
   before_action :authenticate_admin_user!
 
   # GET /admin/books/:id
@@ -42,9 +44,7 @@ class V1::Admin::BooksController < ApplicationController
   end
 
   def fetch_book
-    Book.find(params[:id])
-  rescue ActiveRecord::RecordNotFound
-    raise Errors::NotFoundError.new('Book not found', 'Book', 'id')
+    fetch_record(Book, params[:id], message: 'Book not found', model_name: 'Book')
   end
 
   def category
@@ -52,9 +52,7 @@ class V1::Admin::BooksController < ApplicationController
   end
 
   def fetch_category
-    Category.find(category_id_from_params)
-  rescue ActiveRecord::RecordNotFound
-    raise Errors::NotFoundError.new('Category not found', 'Category', 'id')
+    fetch_record(Category, category_id_from_params, message: 'Category not found', model_name: 'Category')
   end
 
   def authors

@@ -3,14 +3,14 @@
 # Pagy initializer file (43.5.3)
 # See https://ddnexus.github.io/pagy/toolbox/configuration/initializer/
 
-
 ############ Global Options ################################################################
 # See https://ddnexus.github.io/pagy/toolbox/configuration/options/ for details.
 # Examples:
 #
-Pagy::OPTIONS[:limit]     = 20     # Limit the items per page
-Pagy::OPTIONS[:max_limit] = 50    # The client is allowed to request a limit up to 100
-Pagy::OPTIONS[:jsonapi]   = true   # Use JSON:API compliant URLs
+
+Pagy::OPTIONS[:limit]     = 20 # Limit the items per page
+Pagy::OPTIONS[:max_limit] = 50 # The client is allowed to request a limit up to 50
+Pagy::OPTIONS[:jsonapi]   = true # Use JSON:API compliant URLs
 
 Pagy::OPTIONS.freeze
 

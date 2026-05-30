@@ -51,10 +51,7 @@ RSpec.describe V1::Admin::SessionsController, type: :request do
           }
         end
 
-        it 'returns a 401 status code' do
-          expect(response).to have_http_status(:unauthorized)
-          expect(parsed_response).to eq(expected_body)
-        end
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
     end
   end

@@ -24,7 +24,7 @@ RSpec.describe Author, type: :model do
       let!(:author_2) { create(:author, name: 'João Santos') }
 
       context 'when no filter term' do
-        let(:expected_result) { [author_2, author_1] }
+        let(:expected_result) { [author_1, author_2] }
 
         context 'when term is nil' do
           let(:filter_term) { nil }

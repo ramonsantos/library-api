@@ -2,7 +2,14 @@
 
 Rails.application.config.middleware.insert_before(0, Rack::Cors) do
   allow do
-    origins '*'
+    origins(
+      if Rails.env.production?
+        ENV.fetch('CORS_ORIGINS', '').split(',').map(&:strip).compact_blank
+      else
+        '*'
+      end
+    )
+
     resource(
       '*',
       headers: :any,

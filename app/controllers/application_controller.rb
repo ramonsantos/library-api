@@ -25,7 +25,11 @@ class ApplicationController < ActionController::API
   end
 
   def render_invalid_error(error)
-    if uniqueness_conflict?(error)
+    if cover_image_type_error?(error)
+      render(json: build_cover_image_type_errors(error), status: :unsupported_media_type)
+    elsif cover_image_size_error?(error)
+      render(json: build_cover_image_size_errors(error), status: :content_too_large)
+    elsif uniqueness_conflict?(error)
       render(json: build_errors(:record_invalid_duplicates_only, error), status: :conflict)
     else
       render(json: build_errors(:record_invalid, error), status: :unprocessable_content)
@@ -34,7 +38,12 @@ class ApplicationController < ActionController::API
 
   def render_delete_restriction_error(error)
     render(
-      json: build_errors(:delete_restriction, error, resource_label: controller_name.classify),
+      json: build_errors(
+        :delete_restriction,
+        error,
+        resource_label: controller_name.classify,
+        dependent_label: delete_restriction_dependent_label
+      ),
       status: :unprocessable_content
     )
   end
@@ -55,6 +64,42 @@ class ApplicationController < ActionController::API
 
   def uniqueness_conflict?(error)
     error.record.errors.any? { |e| e.type == :taken }
+  end
+
+  def cover_image_type_error?(error)
+    error.record.errors.any? { |e| e.type == :invalid_cover_image_type }
+  end
+
+  def cover_image_size_error?(error)
+    error.record.errors.any? { |e| e.type == :invalid_cover_image_size }
+  end
+
+  def build_cover_image_type_errors(error)
+    { errors: cover_image_error_entries(error, 'unsupported_media_type', :invalid_cover_image_type) }
+  end
+
+  def build_cover_image_size_errors(error)
+    { errors: cover_image_error_entries(error, 'payload_too_large', :invalid_cover_image_size) }
+  end
+
+  def cover_image_error_entries(error, namespace, error_type)
+    error.record.errors.filter_map do |record_error|
+      next unless record_error.type == error_type
+
+      {
+        title: I18n.t("api_error.#{namespace}.#{error_type}.title"),
+        detail: I18n.t("api_error.#{namespace}.#{error_type}.detail"),
+        code: I18n.t("api_error.#{namespace}.#{error_type}.code"),
+        source: { pointer: "/data/attributes/#{record_error.attribute}" }
+      }
+    end
+  end
+
+  def delete_restriction_dependent_label
+    case controller_name
+    when 'books' then 'book copies'
+    else 'books'
+    end
   end
 
   def build_errors(method, error, options = {})

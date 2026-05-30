@@ -3,9 +3,16 @@
 require 'simplecov'
 
 SimpleCov.start('rails') do
-  add_group 'Services', 'app/services'
+  groups.delete('Channels')
+  groups.delete('Helpers')
 
-  add_filter [
-    'app/channels'
-  ]
+  add_group('Services', 'app/services')
+
+  add_filter(
+    [
+      'app/channels',
+      'app/jobs/application_job.rb',
+      'app/mailers/application_mailer.rb'
+    ]
+  )
 end

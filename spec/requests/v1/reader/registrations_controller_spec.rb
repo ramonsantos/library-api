@@ -42,8 +42,7 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
         expect { request }.to change(ReaderUser, :count).by(1)
 
         expect(ReaderUser.last.reader_id).to eq(reader.id)
-        expect(response).to have_http_status(:created)
-        expect(parsed_response).to eq(expected_body)
+        expect(response).to be_correct_response(:created, expected_body)
       end
     end
 
@@ -67,8 +66,7 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
         it 'return error' do
           expect { request }.not_to change(ReaderUser, :count)
 
-          expect(response).to have_http_status(:bad_request)
-          expect(parsed_response).to eq(expected_body)
+          expect(response).to be_correct_response(:bad_request, expected_body)
         end
       end
 
@@ -91,8 +89,7 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
         it 'return error' do
           expect { request }.not_to change(ReaderUser, :count)
 
-          expect(response).to have_http_status(:not_found)
-          expect(parsed_response).to eq(expected_body)
+          expect(response).to be_correct_response(:not_found, expected_body)
         end
       end
 
@@ -115,8 +112,7 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
         it 'return error' do
           expect { request }.not_to change(ReaderUser, :count)
 
-          expect(response).to have_http_status(:conflict)
-          expect(parsed_response).to eq(expected_body)
+          expect(response).to be_correct_response(:conflict, expected_body)
         end
       end
 
@@ -144,8 +140,7 @@ RSpec.describe V1::Reader::RegistrationsController, type: :request do
           it 'return error' do
             expect { request }.not_to change(ReaderUser, :count)
 
-            expect(response).to have_http_status(:unprocessable_content)
-            expect(parsed_response).to eq(expected_body)
+            expect(response).to be_correct_response(:unprocessable_content, expected_body)
           end
         end
       end

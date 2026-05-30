@@ -28,11 +28,19 @@ en:
         title: Attribute too short
         detail: The attribute '%{attribute}' is too short (minimum is %{count} characters)
         code: attribute_too_short
-      invalid_cover_image_type:
-        title: Invalid cover image
-        detail: The cover image must be a PNG or JPEG file.
-        code: invalid_cover_image_type
       invalid_cover_image_size:
         title: Cover image too large
         detail: The cover image must be at most 2 MB.
         code: invalid_cover_image_size
+      too_many_borrowed_books:
+        title: Borrow limit reached
+        detail: The reader already has the maximum number of borrowed book copies
+        code: too_many_borrowed_books
+      book_copy_not_available:
+        title: Book copy unavailable
+        detail: The book copy is not available for loan
+        code: book_copy_not_available
+      already_returned:
+        title: Loan already returned
+        detail: This loan has already been returned
+        code: already_returned
