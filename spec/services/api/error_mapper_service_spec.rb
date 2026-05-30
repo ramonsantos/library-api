@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe Api::ErrorMapper do
+RSpec.describe Api::ErrorMapperService do
   subject(:result) { described_class.call(error, context) }
 
   let(:context) { {} }

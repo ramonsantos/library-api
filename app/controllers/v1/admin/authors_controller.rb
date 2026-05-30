@@ -8,7 +8,7 @@ class V1::Admin::AuthorsController < ApplicationController
 
   # GET /admin/authors
   def index
-    order = ListSortCriteria.call(index_permitted_params[:sort], allowed_fields: ['name'], default_order: { name: :asc })
+    order = ListSortCriteriaService.call(index_permitted_params[:sort], allowed_fields: ['name'], default_order: { name: :asc })
     scope = Author.order(order).by_name_prefix_filter(index_permitted_params.dig(:filter, :name))
 
     response_body = fetch_data_and_build_index_response_body(scope, Admin::AuthorSerializer)

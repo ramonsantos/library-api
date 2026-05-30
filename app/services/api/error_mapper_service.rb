@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class Api::ErrorMapper
+class Api::ErrorMapperService < ApplicationService
   CONFLICT_MODEL_NAMES = {
     'books' => 'book',
     'categories' => 'category',
@@ -8,14 +8,13 @@ class Api::ErrorMapper
     'readers' => 'reader'
   }.freeze
 
-  def self.call(error, context = {})
-    new(error, context).call
-  end
-
   def initialize(error, context = {})
+    super()
     @error = error
     @context = context
   end
+
+  private
 
   def call
     normalized_error = normalize_error(error)
@@ -25,8 +24,6 @@ class Api::ErrorMapper
       body: serializer_for(normalized_error).to_h
     }
   end
-
-  private
 
   attr_reader :error, :context
 

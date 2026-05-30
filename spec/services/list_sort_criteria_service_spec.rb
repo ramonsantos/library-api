@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe ListSortCriteria do
+RSpec.describe ListSortCriteriaService do
   subject(:result) { described_class.call(sort_param, allowed_fields: allowed_fields, default_order: default_order) }
 
   let(:allowed_fields) { ['name'] }

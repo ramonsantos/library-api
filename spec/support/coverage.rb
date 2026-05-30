@@ -7,6 +7,8 @@ SimpleCov.start('rails') do
   groups.delete('Helpers')
 
   add_group('Services', 'app/services')
+  add_group('Serializers', 'app/serializers')
+  add_group('Validators', 'app/validators')
 
   add_filter(
     [

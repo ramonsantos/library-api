@@ -1,0 +1,47 @@
+---
+description: Padrões para service objects em app/services
+globs: app/services/**/*.rb
+alwaysApply: false
+---
+
+# Services — convenções
+
+Todo objeto em `app/services` é um **service object** com interface de classe `.call`.
+
+## Herança
+
+- Herdar de **`ApplicationService`** (exceto a própria `ApplicationService`).
+- **Não** reimplementar `self.call`; a classe base já expõe `.call(...)` delegando para `new(...).send(:call)`.
+
+## Nomenclatura
+
+- Nome da classe com sufixo **`Service`** (ex.: `ListSortCriteriaService`, `Api::ErrorMapperService`).
+
+## Método de instância
+
+- **`call` é privado** — invocado só via `.call` na classe ou `send(:call)` dentro da hierarquia.
+- Lógica auxiliar também fica em métodos privados.
+
+## Esqueleto
+
+```ruby
+class ExampleService < ApplicationService
+  def initialize(arg)
+    @arg = arg
+  end
+
+  private
+
+  def call
+    # ...
+  end
+
+  attr_reader :arg
+end
+```
+
+## O que evitar
+
+- Classes em `app/services` sem sufixo `Service`.
+- `call` público em instância.
+- `def self.call` duplicado quando já se herda de `ApplicationService`.

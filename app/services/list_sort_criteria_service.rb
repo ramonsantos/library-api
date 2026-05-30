@@ -1,11 +1,8 @@
 # frozen_string_literal: true
 
-class ListSortCriteria
-  def self.call(sort, allowed_fields:, default_order:)
-    new(sort, allowed_fields: allowed_fields, default_order: default_order).send(:call)
-  end
-
+class ListSortCriteriaService < ApplicationService
   def initialize(sort, allowed_fields:, default_order:)
+    super()
     @sort = sort
     @allowed_fields = allowed_fields
     @default_order = default_order

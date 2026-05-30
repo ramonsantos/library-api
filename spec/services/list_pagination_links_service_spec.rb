@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe ListPaginationLinks do
+RSpec.describe ListPaginationLinksService do
   subject(:result) { described_class.call(pagy, path, query_parameters) }
 
   let(:path) { '/admin/authors' }

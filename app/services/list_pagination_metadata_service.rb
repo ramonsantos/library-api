@@ -1,11 +1,8 @@
 # frozen_string_literal: true
 
-class ListPaginationMetadata
-  def self.call(pagy)
-    new(pagy).send(:call)
-  end
-
+class ListPaginationMetadataService < ApplicationService
   def initialize(pagy)
+    super()
     @pagy = pagy
   end
 

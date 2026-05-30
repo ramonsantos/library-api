@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe ListPaginationMetadata do
+RSpec.describe ListPaginationMetadataService do
   subject(:result) { described_class.call(pagy) }
 
   let(:pagy) { Pagy::Offset.new(count: total_count, page: current_page, limit: limit) }

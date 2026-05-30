@@ -16,7 +16,7 @@ module Api::ErrorHandler
   private
 
   def render_api_error(error)
-    result = Api::ErrorMapper.call(error, controller_name: controller_name)
+    result = Api::ErrorMapperService.call(error, controller_name: controller_name)
 
     render(json: result.fetch(:body), status: result.fetch(:http_status))
   end

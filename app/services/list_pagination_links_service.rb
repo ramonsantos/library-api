@@ -1,11 +1,8 @@
 # frozen_string_literal: true
 
-class ListPaginationLinks
-  def self.call(pagy, path, query_parameters)
-    new(pagy, path, query_parameters).send(:call)
-  end
-
+class ListPaginationLinksService < ApplicationService
   def initialize(pagy, path, query_parameters)
+    super()
     @pagy = pagy
     @path = path
     @query_parameters = query_parameters

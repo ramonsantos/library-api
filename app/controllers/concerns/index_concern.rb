@@ -11,8 +11,8 @@ module IndexConcern
     pagination, records = pagy(:offset, scope, **pagy_list_options)
 
     serializer_class.new(records, { is_collection: true }).serializable_hash.tap do |body|
-      body[:links] = ListPaginationLinks.call(pagination, request.path, request.query_parameters)
-      body[:metadata] = ListPaginationMetadata.call(pagination)
+      body[:links] = ListPaginationLinksService.call(pagination, request.path, request.query_parameters)
+      body[:metadata] = ListPaginationMetadataService.call(pagination)
     end
   end
 
