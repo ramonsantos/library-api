@@ -9,6 +9,7 @@ class Category < ApplicationRecord
   scope :by_name_prefix_filter, lambda { |term|
     next all if term.blank?
 
-    where('categories.name ILIKE ?', "#{term}%")
+    safe_term = ActiveRecord::Base.sanitize_sql_like(term.strip)
+    where('categories.name ILIKE ?', "#{safe_term}%")
   }
 end

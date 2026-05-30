@@ -10,6 +10,11 @@ en:
         title: Cover image too large
         detail: The cover image must be at most 2 MB.
         code: invalid_cover_image_size
+    bad_request:
+      invalid_sort_field:
+        title: Invalid sort field
+        detail: "The sort field '%{field}' is not allowed"
+        code: invalid_sort_field
     record_invalid:
       blank:
         title: Attribute is required

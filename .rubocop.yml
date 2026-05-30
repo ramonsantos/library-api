@@ -120,10 +120,10 @@ Style/StringLiterals:
     - config/puma.rb
 
 Style/SymbolArray:
-  Enabled: false
+  EnforcedStyle: brackets
 
 Style/WordArray:
-  Enabled: false
+  EnforcedStyle: brackets
 
 # RSpec
 RSpec/ContextWording:

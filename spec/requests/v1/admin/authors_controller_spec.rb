@@ -508,6 +508,30 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
     end
 
     context 'when error' do
+      context 'when "Bad Request" error' do
+        let(:params) { { sort: 'code' } }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Invalid sort field',
+                detail: "The sort field 'code' is not allowed",
+                code: 'invalid_sort_field',
+                source: { parameter: 'sort' }
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 400 status code' do
+          expect(response).to have_http_status(:bad_request)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
       context 'when authentication fails' do
         let(:headers) { v1_base_headers }
 

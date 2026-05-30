@@ -10,7 +10,7 @@
 #
 Pagy::OPTIONS[:limit]     = 20     # Limit the items per page
 Pagy::OPTIONS[:max_limit] = 50    # The client is allowed to request a limit up to 100
-# Pagy::OPTIONS[:jsonapi]   = true   # Use JSON:API compliant URLs
+Pagy::OPTIONS[:jsonapi]   = true   # Use JSON:API compliant URLs
 
 Pagy::OPTIONS.freeze
 

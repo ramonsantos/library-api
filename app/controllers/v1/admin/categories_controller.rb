@@ -1,18 +1,18 @@
 # frozen_string_literal: true
 
 class V1::Admin::CategoriesController < ApplicationController
-  include Admin::PaginatedJsonApiListing
+  include IndexConcern
 
   before_action :authenticate_admin_user!
 
   # GET /admin/categories
   def index
-    scope = categories_for_index
-    pagination, records = pagy(:offset, scope, **pagy_list_options)
+    order = ListSortCriteria.call(index_permitted_params[:sort], allowed_fields: ['name'], default_order: { name: :asc })
+    scope = Category.order(order).by_name_prefix_filter(index_permitted_params.dig(:filter, :name))
 
-    return unless stale?(etag: categories_index_etag(scope, pagination, records))
+    response_body = fetch_data_and_build_index_response_body(scope, Admin::CategorySerializer)
 
-    render_paginated_list(Admin::CategorySerializer, pagination: pagination, records: records)
+    render(json: response_body, status: :ok)
   end
 
   # POST /admin/categories
@@ -42,14 +42,8 @@ class V1::Admin::CategoriesController < ApplicationController
 
   private
 
-  def categories_for_index
-    Category
-      .by_name_prefix_filter(sanitize_like_prefix_pattern(permitted_filter_name_raw))
-      .order(name: name_sort_direction)
-  end
-
-  def categories_index_etag(scope, pagination, records)
-    [scope, pagination.page, pagination.limit, records.map(&:cache_key_with_version)]
+  def index_permitted_params
+    params.permit(:sort, filter: [:name], page: [:offset, :limit])
   end
 
   def category

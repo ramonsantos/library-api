@@ -80,6 +80,10 @@ class ApiErrorSerializer
     ]
   end
 
+  def bad_request
+    build_api_error('bad_request', source: { parameter: error.parameter.to_s })
+  end
+
   def unsupported_media_type
     build_api_error('unsupported_media_type')
   end
@@ -109,13 +113,16 @@ class ApiErrorSerializer
     "/data/attributes/#{attribute}"
   end
 
-  def build_api_error(namespace)
+  def build_api_error(namespace, source: nil)
+    detail_key = "api_error.#{namespace}.#{error.error_code}.detail"
+    detail = error.try(:detail_value).present? ? I18n.t(detail_key, field: error.detail_value) : I18n.t(detail_key)
+
     [
       {
         title: I18n.t("api_error.#{namespace}.#{error.error_code}.title"),
-        detail: I18n.t("api_error.#{namespace}.#{error.error_code}.detail"),
+        detail: detail,
         code: I18n.t("api_error.#{namespace}.#{error.error_code}.code"),
-        source: { pointer: build_source_pointer(error.attribute) }
+        source: source || { pointer: build_source_pointer(error.attribute) }
       }
     ]
   end
