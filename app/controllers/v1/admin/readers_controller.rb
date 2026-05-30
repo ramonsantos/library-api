@@ -8,8 +8,6 @@ class V1::Admin::ReadersController < ApplicationController
     reader = Reader.create!(reader_params)
 
     render(json: Admin::ReaderSerializer.new(reader), status: :created)
-  rescue ActiveRecord::RecordNotUnique => error
-    raise Errors::ConflictError.new(error.message, 'reader')
   end
 
   private

@@ -19,8 +19,6 @@ class V1::Admin::BooksController < ApplicationController
     book.save!
 
     render(json: Admin::BookSerializer.new(book), status: :created)
-  rescue ActiveRecord::RecordNotUnique => error
-    raise Errors::ConflictError.new(error.message, 'book')
   end
 
   # PATCH /admin/books/:id

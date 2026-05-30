@@ -45,6 +45,9 @@ Metrics/AbcSize:
 Metrics/BlockLength:
   Enabled: false
 
+Metrics/ClassLength:
+  Enabled: false
+
 Metrics/MethodLength:
   Enabled: false
 
@@ -68,6 +71,10 @@ Style/Documentation:
 Style/IfUnlessModifier:
   Exclude:
     - db/seeds.rb
+
+Style/FormatStringToken:
+  Exclude:
+    - spec/serializers/api_error_serializer_spec.rb
 
 Style/FrozenStringLiteralComment:
   Exclude:
@@ -121,9 +128,13 @@ Style/StringLiterals:
 
 Style/SymbolArray:
   EnforcedStyle: brackets
+  Exclude:
+    - config/application.rb
 
 Style/WordArray:
   EnforcedStyle: brackets
+  Exclude:
+    - config/application.rb
 
 # RSpec
 RSpec/ContextWording:

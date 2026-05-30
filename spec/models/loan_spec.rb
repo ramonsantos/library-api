@@ -34,7 +34,7 @@ RSpec.describe Loan, type: :model do
 
       before do
         3.times do
-          Loan.register!(reader: reader, book_copy: create(:book_copy, book: book))
+          described_class.register!(reader: reader, book_copy: create(:book_copy, book: book))
         end
 
         loan.validate

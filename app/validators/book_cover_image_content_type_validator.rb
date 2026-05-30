@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class BookCoverImageContentTypeValidator < ActiveModel::Validator
-  ALLOWED_BOOK_COVER_IMAGE_TYPES = %w[image/png image/jpeg].freeze
+  ALLOWED_BOOK_COVER_IMAGE_TYPES = ['image/png', 'image/jpeg'].freeze
 
   def validate(record)
     blob = record.cover_image.blob

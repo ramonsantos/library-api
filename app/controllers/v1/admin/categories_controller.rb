@@ -21,8 +21,6 @@ class V1::Admin::CategoriesController < ApplicationController
     category = Category.create!(category_params)
 
     render(json: Admin::CategorySerializer.new(category), status: :created)
-  rescue ActiveRecord::RecordNotUnique => error
-    raise Errors::ConflictError.new(error.message, 'category')
   end
 
   # PATCH /admin/categories/:id
@@ -30,8 +28,6 @@ class V1::Admin::CategoriesController < ApplicationController
     category.update!(category_params)
 
     render(json: Admin::CategorySerializer.new(category))
-  rescue ActiveRecord::RecordNotUnique => error
-    raise Errors::ConflictError.new(error.message, 'category')
   end
 
   # DELETE /admin/categories/:id

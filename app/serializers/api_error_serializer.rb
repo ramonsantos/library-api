@@ -1,129 +1,155 @@
 # frozen_string_literal: true
 
 class ApiErrorSerializer
+  SCOPE_PARAMETER_MISSING = 'api_error.parameter_missing'
+  SCOPE_NOT_FOUND = 'api_error.not_found.resource_not_found'
+  SCOPE_CONFLICT = 'api_error.conflict.resource_already_exists'
+  SCOPE_DELETE_RESTRICTION = 'api_error.delete_restriction.resource_has_dependent_records'
+
   attr_reader :error, :options
 
-  def initialize(error, options = {})
-    @error   = error
+  def initialize(error, **options)
+    @error = error
     @options = options
   end
 
-  def serialize(method)
-    { errors: send(method) }
+  def to_h
+    { errors: entries }
+  end
+
+  def entries
+    case error
+    when ActionController::ParameterMissing
+      parameter_missing_entries
+    when Errors::NotFoundError
+      not_found_entries
+    when Errors::ConflictError
+      conflict_entries(model_name: error.model_name.capitalize)
+    when Errors::BadRequestError
+      bad_request_entries
+    when ActiveRecord::DeleteRestrictionError
+      delete_restriction_entries
+    else
+      send(options.fetch(:variant))
+    end
   end
 
   private
 
-  def parameter_missing
+  def parameter_missing_entries
     [
-      {
-        title: 'Attribute is required',
-        detail: "The attribute '#{error.param}' can't be blank",
-        code: :attribute_blank,
-        source: { pointer: build_source_pointer(error.param) }
-      }
+      Api::I18nErrorEntry.build(
+        SCOPE_PARAMETER_MISSING,
+        { attribute: error.param.to_s },
+        source: { pointer: Api::SourcePointer.for(error.param) }
+      )
     ]
   end
 
-  def record_not_unique
+  def not_found_entries
     [
-      {
-        title: 'Resource already exists',
-        detail: "This #{error.model_name.capitalize} already exists",
-        code: :resource_already_exists,
+      Api::I18nErrorEntry.build(
+        SCOPE_NOT_FOUND,
+        { model_name: error.model_name, identifier: error.identifier },
         source: {}
-      }
+      )
     ]
   end
 
-  def record_not_found
+  def conflict_entries(model_name:)
     [
-      {
-        title: 'Resource not found',
-        detail: "The #{error&.model_name} with the given #{error.identifier} was not found",
-        code: :resource_not_found,
+      Api::I18nErrorEntry.build(
+        SCOPE_CONFLICT,
+        { model_name: model_name },
         source: {}
-      }
+      )
     ]
   end
 
-  def record_invalid
-    record.errors.errors.map! do |error|
+  def record_invalid_entries
+    record.errors.map do |record_error|
       {
-        title:  I18n.t("api_error.record_invalid.#{error.type}.title"),
-        detail: build_detail(record.class, error),
-        code:   I18n.t("api_error.record_invalid.#{error.type}.code"),
-        source: { pointer: build_source_pointer(error.attribute) }
+        title: I18n.t("api_error.record_invalid.#{record_error.type}.title"),
+        detail: build_record_invalid_detail(record_error),
+        code: I18n.t("api_error.record_invalid.#{record_error.type}.code"),
+        source: { pointer: Api::SourcePointer.for(record_error.attribute) }
       }
     end
   end
 
-  def record_invalid_duplicates_only
+  def record_invalid_duplicates_only_entries
+    conflict_entries(model_name: record.class.name)
+  end
+
+  def cover_image_validation_entries
+    namespace = options.fetch(:namespace)
+    error_type = options.fetch(:error_type)
+
+    error.record.errors.filter_map do |record_error|
+      next unless record_error.type == error_type
+
+      scope = "api_error.#{namespace}.#{error_type}"
+
+      {
+        title: I18n.t("#{scope}.title"),
+        detail: I18n.t("#{scope}.detail"),
+        code: I18n.t("#{scope}.code"),
+        source: { pointer: Api::SourcePointer.for(record_error.attribute) }
+      }
+    end
+  end
+
+  def delete_restriction_entries
+    [
+      Api::I18nErrorEntry.build(
+        SCOPE_DELETE_RESTRICTION,
+        {
+          resource_label: options.fetch(:resource_label),
+          dependent_label: options.fetch(:dependent_label)
+        },
+        source: {}
+      )
+    ]
+  end
+
+  def bad_request_entries
+    namespace = 'bad_request'
+    scope = "api_error.#{namespace}.#{error.error_code}"
+    detail = bad_request_entries_detail(scope)
+    source = bad_request_entries_source
+
     [
       {
-        title: 'Resource already exists',
-        detail: "This #{record.class} already exists",
-        code: :resource_already_exists,
-        source: {}
+        title: I18n.t("#{scope}.title"),
+        detail: detail,
+        code: I18n.t("#{scope}.code"),
+        source: source
       }
     ]
   end
 
-  def delete_restriction
-    [
-      {
-        title: 'Deletion not allowed',
-        detail: "This #{options[:resource_label]} cannot be deleted while it has one or more #{options[:dependent_label]}.",
-        code: :resource_has_dependent_records,
-        source: {}
-      }
-    ]
+  def bad_request_entries_detail(scope)
+    return I18n.t("#{scope}.detail") if error.try(:detail_value).blank?
+
+    I18n.t("#{scope}.detail", field: error.detail_value)
   end
 
-  def bad_request
-    build_api_error('bad_request', source: { parameter: error.parameter.to_s })
+  def bad_request_entries_source
+    return { parameter: error.parameter.to_s } if error.parameter.present?
+
+    { pointer: Api::SourcePointer.for(error.attribute) }
   end
 
-  def unsupported_media_type
-    build_api_error('unsupported_media_type')
-  end
-
-  def payload_too_large
-    build_api_error('payload_too_large')
-  end
-
-  def build_detail(record, error, type = nil)
+  def build_record_invalid_detail(record_error)
     I18n.t(
-      "api_error.record_invalid.#{type || error.type}.detail",
-      entity: record,
-      attribute: error.attribute,
-      count: error.try(:options).try(:fetch, :count, nil)
+      "api_error.record_invalid.#{record_error.type}.detail",
+      entity: record.class,
+      attribute: record_error.attribute,
+      count: record_error.try(:options).try(:fetch, :count, nil)
     )
   end
 
   def record
     @record ||= error.record
-  end
-
-  def build_source_pointer(attribute)
-    return '/data'                 if attribute == :data
-    return '/data/attributes'      if attribute == :attributes
-    return '/data/relationships'   if attribute == :relationships
-
-    "/data/attributes/#{attribute}"
-  end
-
-  def build_api_error(namespace, source: nil)
-    detail_key = "api_error.#{namespace}.#{error.error_code}.detail"
-    detail = error.try(:detail_value).present? ? I18n.t(detail_key, field: error.detail_value) : I18n.t(detail_key)
-
-    [
-      {
-        title: I18n.t("api_error.#{namespace}.#{error.error_code}.title"),
-        detail: detail,
-        code: I18n.t("api_error.#{namespace}.#{error.error_code}.code"),
-        source: source || { pointer: build_source_pointer(error.attribute) }
-      }
-    ]
   end
 end

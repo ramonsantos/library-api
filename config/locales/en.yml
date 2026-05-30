@@ -1,5 +1,29 @@
 en:
   api_error:
+    unauthorized:
+      invalid_credentials:
+        title: Unauthorized
+        detail: Invalid email or password
+        code: unauthorized
+    parameter_missing:
+      title: Attribute is required
+      detail: "The attribute '%{attribute}' can't be blank"
+      code: attribute_blank
+    not_found:
+      resource_not_found:
+        title: Resource not found
+        detail: The %{model_name} with the given %{identifier} was not found
+        code: resource_not_found
+    conflict:
+      resource_already_exists:
+        title: Resource already exists
+        detail: This %{model_name} already exists
+        code: resource_already_exists
+    delete_restriction:
+      resource_has_dependent_records:
+        title: Deletion not allowed
+        detail: This %{resource_label} cannot be deleted while it has one or more %{dependent_label}.
+        code: resource_has_dependent_records
     unsupported_media_type:
       invalid_cover_image_type:
         title: Unsupported media type
