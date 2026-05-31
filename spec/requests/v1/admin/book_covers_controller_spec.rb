@@ -6,17 +6,26 @@ RSpec.describe V1::Admin::BookCoversController, type: :request do
   include Rails.application.routes.url_helpers
 
   subject(:request) do
-    put(
-      admin_book_cover_path(book_id),
-      headers: multipart_headers,
-      params: { cover: cover_file }
-    )
+    put(admin_book_cover_path(book_id), headers: multipart_headers, params: { cover: cover_file })
   end
 
   let(:user) { create(:admin_user) }
   let(:multipart_headers) { headers_authorization({ 'X-Version' => 'v1' }, user) }
   let(:book) { create(:book) }
   let(:book_id) { book.id }
+
+  let(:forbidden_error_body) do
+    {
+      errors: [
+        {
+          title: 'Forbidden',
+          detail: 'You are not allowed to perform this action',
+          code: 'forbidden',
+          source: {}
+        }
+      ]
+    }
+  end
 
   context 'when success' do
     let(:cover_file) do
@@ -182,6 +191,21 @@ RSpec.describe V1::Admin::BookCoversController, type: :request do
       before { request }
 
       it { expect(response).to be_correct_response(:unauthorized, expected_body) }
+    end
+
+    context 'when Forbidden error' do
+      let(:user) { create(:admin_user, :operator) }
+
+      let(:cover_file) do
+        Rack::Test::UploadedFile.new(
+          Rails.root.join('spec/fixtures/files/test_cover.png'),
+          'image/png'
+        )
+      end
+
+      before { request }
+
+      it { expect(response).to be_correct_response(:forbidden, forbidden_error_body) }
     end
   end
 end

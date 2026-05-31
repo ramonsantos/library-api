@@ -9,6 +9,19 @@ RSpec.describe V1::Admin::LoansController, type: :request do
   let(:user) { create(:admin_user) }
   let(:frozen_time) { Time.zone.parse('2026-05-29 12:00:00') }
 
+  let(:forbidden_error_body) do
+    {
+      errors: [
+        {
+          title: 'Forbidden',
+          detail: 'You are not allowed to perform this action',
+          code: 'forbidden',
+          source: {}
+        }
+      ]
+    }
+  end
+
   before { travel_to(frozen_time) }
 
   describe 'POST /admin/loans' do
@@ -132,7 +145,15 @@ RSpec.describe V1::Admin::LoansController, type: :request do
 
         before { subject }
 
-        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
+        it { expect(response).to be_correct_response(:unauthorized, { errors: expected_errors }) }
+      end
+
+      context 'when Forbidden error' do
+        let(:user) { create(:admin_user, :library_manager) }
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:forbidden, forbidden_error_body) }
       end
 
       context 'when "Not Found" error' do
@@ -281,6 +302,14 @@ RSpec.describe V1::Admin::LoansController, type: :request do
         before { subject }
 
         it { expect(response).to be_correct_response(:unauthorized, expected_body) }
+      end
+
+      context 'when Forbidden error' do
+        let(:user) { create(:admin_user, :library_manager) }
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:forbidden, forbidden_error_body) }
       end
 
       context 'when "Not Found" error' do

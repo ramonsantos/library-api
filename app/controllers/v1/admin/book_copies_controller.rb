@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
-class V1::Admin::BookCopiesController < ApplicationController
+class V1::Admin::BookCopiesController < V1::Admin::BaseController
   include Admin::FetchResource
-
-  before_action :authenticate_admin_user!
 
   # POST /admin/books/:book_id/book_copies
   def create

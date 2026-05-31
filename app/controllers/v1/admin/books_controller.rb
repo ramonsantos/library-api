@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
-class V1::Admin::BooksController < ApplicationController
+class V1::Admin::BooksController < V1::Admin::BaseController
   include Admin::FetchResource
-
-  before_action :authenticate_admin_user!
 
   # GET /admin/books/:id
   def show

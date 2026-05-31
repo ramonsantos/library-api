@@ -21,6 +21,9 @@ rescue ActiveRecord::PendingMigrationError => error
   abort(error.to_s.strip)
 end
 
+# Pundit
+require 'pundit/rspec'
+
 RSpec.configure do |config|
   config.use_transactional_fixtures = true
   config.filter_rails_from_backtrace!

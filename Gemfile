@@ -47,6 +47,9 @@ gem 'pagy', '43.5.4'
 gem 'devise', '5.0.4'
 gem 'devise-jwt', '0.13.0'
 
+# Use Pundit for authorization
+gem 'pundit', '2.5.2'
+
 group :development, :test do
   gem 'debug', platforms: [:mri], require: 'debug/prelude'
 

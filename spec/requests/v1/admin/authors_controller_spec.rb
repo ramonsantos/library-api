@@ -6,6 +6,19 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
   let(:headers) { headers_authorization(v1_base_headers, user) }
   let(:user) { create(:admin_user) }
 
+  let(:forbidden_error_body) do
+    {
+      errors: [
+        {
+          title: 'Forbidden',
+          detail: 'You are not allowed to perform this action',
+          code: 'forbidden',
+          source: {}
+        }
+      ]
+    }
+  end
+
   describe 'GET /admin/authors' do
     subject(:request) { get(admin_authors_path, headers: headers, params: params) }
 
@@ -386,6 +399,14 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
         it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
+
+      context 'when Forbidden error' do
+        let(:user) { create(:admin_user, :operator) }
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:forbidden, forbidden_error_body) }
+      end
     end
   end
 
@@ -482,6 +503,22 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
         before { subject }
 
         it { expect(response).to be_correct_response(:unauthorized, expected_body) }
+      end
+
+      context 'when Forbidden error' do
+        let(:user) { create(:admin_user, :operator) }
+
+        let(:attributes) do
+          {
+            name: 'Maria Silva',
+            nationality: 'Brasileira',
+            biography: 'Escritora de ficção científica.'
+          }
+        end
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:forbidden, forbidden_error_body) }
       end
 
       context 'when "Unprocessable Content" error' do
@@ -610,6 +647,17 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
         it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
 
+      context 'when Forbidden error' do
+        let(:user) { create(:admin_user, :operator) }
+        let(:author) { create(:author) }
+        let(:author_id) { author.id }
+        let(:attributes) { { name: 'X', nationality: 'Y', biography: 'Z' } }
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:forbidden, forbidden_error_body) }
+      end
+
       context 'when "Not Found" error' do
         let(:author_id) { '00000000-0000-0000-0000-000000000000' }
         let(:attributes) { { name: 'X', nationality: 'Y', biography: 'Z' } }
@@ -693,6 +741,16 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
         before { subject }
 
         it { expect(response).to be_correct_response(:unauthorized, expected_body) }
+      end
+
+      context 'when Forbidden error' do
+        let(:user) { create(:admin_user, :operator) }
+        let(:author) { create(:author) }
+        let(:author_id) { author.id }
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:forbidden, forbidden_error_body) }
       end
 
       context 'when author has books' do

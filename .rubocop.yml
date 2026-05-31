@@ -105,6 +105,7 @@ Style/MethodCallWithArgsParentheses:
     - patch
     - delete
     - attributes
+    - permissions
   AllowedMethods:
     - prepend
     - include

@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
-class V1::Admin::BookCoversController < ApplicationController
+class V1::Admin::BookCoversController < V1::Admin::BaseController
   include Admin::FetchResource
-
-  before_action :authenticate_admin_user!
 
   def update
     book.cover_image.attach(cover_file)

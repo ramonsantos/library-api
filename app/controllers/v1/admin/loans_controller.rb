@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
-class V1::Admin::LoansController < ApplicationController
+class V1::Admin::LoansController < V1::Admin::BaseController
   include Admin::FetchResource
-
-  before_action :authenticate_admin_user!
 
   # POST /admin/loans
   def create

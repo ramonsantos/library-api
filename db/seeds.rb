@@ -11,7 +11,11 @@
 #   end
 
 if Rails.env.development?
-  AdminUser.create(email: 'admin.user@email.com', password: '123456')
+  AdminUser.create!(
+    email: 'admin.user@email.com',
+    password: '123456',
+    roles: ['library_manager', 'operator']
+  )
 
   category = FactoryBot.create(:category)
   author = FactoryBot.create(:author, name: 'Maria Silva')

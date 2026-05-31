@@ -10,4 +10,15 @@ class AdminUser < ApplicationRecord
     :jwt_authenticatable,
     jwt_revocation_strategy: JwtDenyList
   )
+
+  validates_with AdminUserRolesAllowedValuesValidator
+  validates_with AdminUserRolesUniquenessValidator
+
+  def library_manager?
+    roles.include?('library_manager')
+  end
+
+  def operator?
+    roles.include?('operator')
+  end
 end

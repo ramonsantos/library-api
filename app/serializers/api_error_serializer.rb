@@ -5,6 +5,7 @@ class ApiErrorSerializer
   SCOPE_NOT_FOUND = 'api_error.not_found.resource_not_found'
   SCOPE_CONFLICT = 'api_error.conflict.resource_already_exists'
   SCOPE_DELETE_RESTRICTION = 'api_error.delete_restriction.resource_has_dependent_records'
+  SCOPE_FORBIDDEN = 'api_error.forbidden.insufficient_permissions'
 
   attr_reader :error, :options
 
@@ -27,6 +28,8 @@ class ApiErrorSerializer
       conflict_entries(model_name: error.model_name.capitalize)
     when Errors::BadRequestError
       bad_request_entries
+    when Errors::ForbiddenError
+      forbidden_entries
     when ActiveRecord::DeleteRestrictionError
       delete_restriction_entries
     else
@@ -35,6 +38,10 @@ class ApiErrorSerializer
   end
 
   private
+
+  def forbidden_entries
+    [Api::I18nErrorEntry.build(SCOPE_FORBIDDEN, source: {})]
+  end
 
   def parameter_missing_entries
     [

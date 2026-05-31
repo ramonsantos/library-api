@@ -44,6 +44,8 @@ class Api::ErrorMapperService < ApplicationService
       :not_found
     when Errors::ConflictError
       :conflict
+    when Errors::ForbiddenError
+      :forbidden
     when ActiveRecord::RecordInvalid
       record_invalid_http_status(exception)
     when ActiveRecord::DeleteRestrictionError

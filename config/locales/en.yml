@@ -5,6 +5,11 @@ en:
         title: Unauthorized
         detail: Invalid email or password
         code: unauthorized
+    forbidden:
+      insufficient_permissions:
+        title: Forbidden
+        detail: You are not allowed to perform this action
+        code: forbidden
     parameter_missing:
       title: Attribute is required
       detail: "The attribute '%{attribute}' can't be blank"

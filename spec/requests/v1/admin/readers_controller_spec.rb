@@ -6,6 +6,19 @@ RSpec.describe V1::Admin::ReadersController, type: :request do
   let(:headers) { headers_authorization(v1_base_headers, user) }
   let(:user) { create(:admin_user) }
 
+  let(:forbidden_error_body) do
+    {
+      errors: [
+        {
+          title: 'Forbidden',
+          detail: 'You are not allowed to perform this action',
+          code: 'forbidden',
+          source: {}
+        }
+      ]
+    }
+  end
+
   describe 'POST /admin/readers' do
     subject(:request) { post(admin_readers_path, headers: headers, params: params.to_json) }
 
@@ -104,6 +117,23 @@ RSpec.describe V1::Admin::ReadersController, type: :request do
         before { subject }
 
         it { expect(response).to be_correct_response(:unauthorized, expected_body) }
+      end
+
+      context 'when Forbidden error' do
+        let(:user) { create(:admin_user, :library_manager) }
+
+        let(:attributes) do
+          {
+            name: 'Maria Souza',
+            email: 'maria.souza@example.com',
+            cpf: '52998224725',
+            card_number: '550e8400-e29b-41d4-a716-446655440001'
+          }
+        end
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:forbidden, forbidden_error_body) }
       end
 
       context 'when "Conflict" error' do

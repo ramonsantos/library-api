@@ -183,6 +183,8 @@ paths:
                 type: string
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags:
         - categories
@@ -243,6 +245,8 @@ paths:
                           pointer: /data
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '409':
           description: |
             Conflito — já existe categoria com o mesmo `code` e/ou o mesmo `name` informados.
@@ -381,6 +385,8 @@ paths:
                           pointer: /data/relationships
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Categoria ou autor informado não encontrado
           content:
@@ -495,6 +501,8 @@ paths:
                               id: 550e8400-e29b-41d4-a716-446655440001
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Livro não encontrado
           content:
@@ -579,6 +587,8 @@ paths:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Livro não encontrado
           content:
@@ -626,6 +636,8 @@ paths:
           description: Livro removido (sem corpo)
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Livro não encontrado
           content:
@@ -724,6 +736,8 @@ paths:
                           pointer: /data/attributes/cover
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Livro não encontrado
           content:
@@ -851,6 +865,8 @@ paths:
                           pointer: /data/attributes
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Livro informado em `book_id` não encontrado
           content:
@@ -969,6 +985,8 @@ paths:
                 type: string
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags:
         - authors
@@ -1032,6 +1050,8 @@ paths:
                           pointer: /data
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           description: Entidade não processável — dados inválidos ou incompletos conforme o contrato do recurso
           content:
@@ -1096,6 +1116,8 @@ paths:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Autor não encontrado
           content:
@@ -1143,6 +1165,8 @@ paths:
           description: Autor removido (sem corpo)
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Autor não encontrado
           content:
@@ -1239,6 +1263,8 @@ paths:
                           pointer: /data
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '409':
           description: Conflito — e-mail, CPF ou número do cartão já cadastrado para outro leitor
           content:
@@ -1349,6 +1375,8 @@ paths:
                           pointer: /data/relationships
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Leitor ou exemplar não encontrado
           content:
@@ -1441,6 +1469,8 @@ paths:
                             id: 770e8400-e29b-41d4-a716-446655440002
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Empréstimo não encontrado
           content:
@@ -1518,6 +1548,8 @@ paths:
                 $ref: '#/components/schemas/JsonApiErrorsResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Categoria não encontrada
           content:
@@ -1582,6 +1614,8 @@ paths:
           description: Categoria removida (sem corpo)
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: Categoria não encontrada
           content:
@@ -1640,6 +1674,24 @@ components:
                   - title: Unauthorized
                     detail: Invalid email or password
                     code: unauthorized
+                    source: {}
+
+    Forbidden:
+      description: |
+        Autenticado, mas o perfil do usuário administrativo não tem permissão para esta operação.
+        Verifique os papéis atribuídos à conta (por exemplo, gerente de biblioteca ou operador).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/JsonApiErrorsResponse'
+          examples:
+            default:
+              summary: Sem permissão
+              value:
+                errors:
+                  - title: Forbidden
+                    detail: You are not allowed to perform this action
+                    code: forbidden
                     source: {}
 
   parameters:

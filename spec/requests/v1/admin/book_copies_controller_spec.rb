@@ -6,6 +6,19 @@ RSpec.describe V1::Admin::BookCopiesController, type: :request do
   let(:headers) { headers_authorization(v1_base_headers, user) }
   let(:user) { create(:admin_user) }
 
+  let(:forbidden_error_body) do
+    {
+      errors: [
+        {
+          title: 'Forbidden',
+          detail: 'You are not allowed to perform this action',
+          code: 'forbidden',
+          source: {}
+        }
+      ]
+    }
+  end
+
   describe 'POST /admin/books/:book_id/book_copies' do
     subject(:request) { post(admin_book_book_copies_path(book_id), headers: headers, params: params.to_json) }
 
@@ -125,6 +138,14 @@ RSpec.describe V1::Admin::BookCopiesController, type: :request do
         before { subject }
 
         it { expect(response).to be_correct_response(:unauthorized, expected_body) }
+      end
+
+      context 'when Forbidden error' do
+        let(:user) { create(:admin_user, :operator) }
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:forbidden, forbidden_error_body) }
       end
 
       context 'when "Not Found" error' do

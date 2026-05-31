@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
-class V1::Admin::ReadersController < ApplicationController
-  before_action :authenticate_admin_user!
-
+class V1::Admin::ReadersController < V1::Admin::BaseController
   # POST /admin/readers
   def create
     reader = Reader.create!(reader_params)

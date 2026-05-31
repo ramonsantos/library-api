@@ -51,6 +51,28 @@ RSpec.describe Api::ErrorMapperService do
     end
   end
 
+  context 'when error is Errors::ForbiddenError' do
+    let(:error) { Errors::ForbiddenError.new }
+
+    let(:expected_body) do
+      {
+        errors: [
+          {
+            title: 'Forbidden',
+            detail: 'You are not allowed to perform this action',
+            code: 'forbidden',
+            source: {}
+          }
+        ]
+      }
+    end
+
+    it 'returns forbidden payload' do
+      expect(result.fetch(:http_status)).to eq(:forbidden)
+      expect(result.fetch(:body)).to eq(expected_body)
+    end
+  end
+
   context 'when error is Errors::ConflictError' do
     let(:error) { Errors::ConflictError.new('duplicate', 'book') }
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_30_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_31_022706) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -54,9 +54,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_30_120100) do
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"
+    t.string "roles", default: [], null: false, array: true
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_admin_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_admin_users_on_reset_password_token", unique: true
+    t.check_constraint "cardinality(roles) <= 2 AND (cardinality(roles) < 2 OR roles[1]::text IS DISTINCT FROM roles[2]::text)", name: "admin_users_roles_no_duplicates"
+    t.check_constraint "roles <@ ARRAY['library_manager'::character varying, 'operator'::character varying]", name: "admin_users_roles_allowed_values"
   end
 
   create_table "authors", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
