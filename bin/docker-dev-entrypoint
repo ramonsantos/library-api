@@ -1,0 +1,13 @@
+#!/bin/bash -e
+
+export BUNDLE_PATH="${BUNDLE_PATH:-/usr/local/bundle}"
+
+cd "${APP_ROOT:-/app}"
+
+echo "== Checking dependencies =="
+bundle check || bundle install
+
+echo "== Preparing database =="
+bin/rails db:prepare
+
+exec "$@"

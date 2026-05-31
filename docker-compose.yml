@@ -14,6 +14,13 @@ services:
       POSTGRES_PASSWORD: postgres
       PGDATA: /data/postgres
 
+  redis:
+    image: redis:7-alpine
+    container_name: library_api_redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
   minio:
     image: minio/minio:latest
     container_name: library_api_minio
@@ -61,16 +68,42 @@ services:
       APP_DEFAULT_HOST: localhost
       APP_DEFAULT_PORT: "3000"
       APP_DEFAULT_PROTOCOL: http
+      REDIS_URL: redis://redis:6379/0
     depends_on:
       database:
+        condition: service_started
+      redis:
         condition: service_started
       minio_init:
         condition: service_completed_successfully
     ports:
       - "3000:3000"
-    command: bin/rails s --port 3000 --binding 0.0.0.0 -P /dev/null
-    tty:  true
+    entrypoint: ["bin/docker-dev-entrypoint"]
+    command: ["bin/rails", "s", "--port", "3000", "--binding", "0.0.0.0", "-P", "/dev/null"]
+    tty: true
     stdin_open: true
+
+  sidekiq:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/app
+      - bundle:/usr/local/bundle
+    working_dir: /app
+    environment:
+      BUNDLE_GEMFILE: /app/Gemfile
+      DATABASE_HOST: database
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      database:
+        condition: service_started
+      redis:
+        condition: service_started
+    command: bundle exec sidekiq -C config/sidekiq.yml
+    restart: unless-stopped
+    entrypoint: ["bin/docker-dev-entrypoint"]
+
   api_docs:
     image: swaggerapi/swagger-ui
     restart: unless-stopped

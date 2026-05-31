@@ -11,9 +11,11 @@ gem 'pg', '1.6.3'
 # Use the Puma web server [https://github.com/puma/puma]
 gem 'puma', '8.0.1'
 
-# Use the database-backed adapters for Rails.cache and Active Job
+# Use the database-backed adapter for Rails.cache
 gem 'solid_cache', '1.0.10'
-gem 'solid_queue', '1.4.0'
+
+# Background jobs via Redis
+gem 'sidekiq', '8.1.6'
 
 # Reduces boot times through caching; required in config/boot.rb
 gem 'bootsnap', '1.24.4', require: false

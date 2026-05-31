@@ -6,7 +6,7 @@
 - PostgreSQL 18
 - Bundler
 
-Com Docker: `docker compose up` sobe PostgreSQL, MinIO, app (porta 3000) e Swagger UI (porta 3001).
+Com Docker: `docker compose up` sobe PostgreSQL, Redis, MinIO, app (porta 3000), Sidekiq e Swagger UI (porta 3001).
 
 ## Setup local
 
@@ -14,7 +14,9 @@ Com Docker: `docker compose up` sobe PostgreSQL, MinIO, app (porta 3000) e Swagg
 bin/setup
 ```
 
-Variáveis relevantes: `DATABASE_*`, `DEVISE_SECRET_KEY` (produção), `MINIO_*` (Active Storage), `CORS_ORIGINS` (produção, lista separada por vírgula).
+Variáveis relevantes: `DATABASE_*`, `REDIS_URL` (filas Active Job / Sidekiq; padrão local `redis://localhost:6379/0`), `DEVISE_SECRET_KEY` (produção), `MINIO_*` (Active Storage), `CORS_ORIGINS` (produção, lista separada por vírgula).
+
+Jobs em background: com Docker, o serviço `sidekiq` processa a fila. Sem Docker, rode `bundle exec sidekiq -C config/sidekiq.yml` (Redis acessível em `REDIS_URL`) em outro terminal.
 
 ## Testes e CI
 
