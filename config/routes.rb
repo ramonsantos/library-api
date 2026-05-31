@@ -59,6 +59,8 @@ Rails.application.routes.draw do
       end
 
       resources :books, only: [:index]
+
+      resources :loans, only: [:index]
     end
   end
 end
