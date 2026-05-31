@@ -1521,6 +1521,109 @@ paths:
                           pointer: /data/attributes/name
 
   /admin/loans:
+    get:
+      tags:
+        - loans
+      summary: Lista empréstimos
+      description: |
+        Lista empréstimos com paginação via `page[offset]` (página, a partir de 1) e `page[limit]` (padrão 20,
+        máximo 50), metadados e links na raiz da resposta. Ordenação opcional (`sort`): `borrowed_at` ou
+        `-borrowed_at` (data do empréstimo); `returned` ou `-returned` (ativos primeiro ou devolvidos primeiro).
+        Vários campos podem ser informados separados por vírgula. Sem `sort`, aplica-se `-borrowed_at`
+        (empréstimos mais recentes primeiro). Valores de `sort` fora dos campos permitidos resultam em resposta `400`.
+        Opcionalmente filtra por empréstimos ativos (`filter[active]`): `true` restringe a empréstimos em aberto;
+        `false` restringe a empréstimos já devolvidos; por leitor (`filter[reader_id]`): correspondência exata
+        pelo UUID; e por exemplar (`filter[book_copy_id]`): correspondência exata pelo UUID. Requer cabeçalho
+        `X-Version: v1`. Disponível a administradores autenticados com perfil **operador** ou **gerente da biblioteca**.
+        Revalidação opcional: o cliente pode enviar no cabeçalho `If-None-Match` o valor exato do `ETag`
+        recebido numa resposta anterior com a mesma URL e mesmos parámetros de consulta; se a lista
+        ainda for a mesma, a API responde `304 Not Modified` com corpo vazio e o cliente reutiliza a
+        representação em cache.
+      operationId: listAdminLoans
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/AdminLoanPageOffset'
+        - $ref: '#/components/parameters/AdminLoanPageLimit'
+        - $ref: '#/components/parameters/AdminLoanFilterActive'
+        - $ref: '#/components/parameters/AdminLoanFilterReaderId'
+        - $ref: '#/components/parameters/AdminLoanFilterBookCopyId'
+        - $ref: '#/components/parameters/AdminLoanSort'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Lista paginada de empréstimos
+          headers:
+            ETag:
+              description: |
+                Identificador opaco da representação desta página (filtros, ordenação, paginação e dados).
+                Pode ser reenviado em `If-None-Match` para revalidar sem transferir o corpo quando nada mudou.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanListResponse'
+              examples:
+                default:
+                  summary: Primeira página
+                  value:
+                    data:
+                      - id: 880e8400-e29b-41d4-a716-446655440003
+                        type: loan
+                        attributes:
+                          borrowed_at: '2026-05-29T12:00:00.000Z'
+                          expected_return_at: '2026-06-05T12:00:00.000Z'
+                          returned_at: null
+                        relationships:
+                          reader:
+                            data:
+                              type: reader
+                              id: 660e8400-e29b-41d4-a716-446655440001
+                          book_copy:
+                            data:
+                              type: book_copy
+                              id: 770e8400-e29b-41d4-a716-446655440002
+                    metadata:
+                      total_count: 1
+                      total_pages: 1
+                      current_page_items: 1
+                    links:
+                      first:
+                        href: /admin/loans?page[offset]=1&page[limit]=20
+                      last:
+                        href: /admin/loans?page[offset]=1&page[limit]=20
+                      next: null
+                      prev: null
+        '304':
+          description: |
+            A representação da lista para esta URL e parâmetros de consulta não mudou desde a resposta
+            cujo `ETag` foi enviado em `If-None-Match`. O corpo da resposta fica vazio; o cliente deve
+            usar a cópia já obtida anteriormente.
+          headers:
+            ETag:
+              description: Mesmo significado que na resposta `200` — confirmação da versão em cache.
+              schema:
+                type: string
+        '400':
+          description: Requisição inválida — campo de ordenação não permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                invalidSortField:
+                  summary: Campo de sort inválido
+                  value:
+                    errors:
+                      - title: Invalid sort field
+                        detail: "The sort field 'reader_id' is not allowed"
+                        code: invalid_sort_field
+                        source:
+                          parameter: sort
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags:
         - loans
@@ -2138,6 +2241,72 @@ components:
       schema:
         type: string
         example: title
+
+    AdminLoanPageOffset:
+      in: query
+      name: page[offset]
+      required: false
+      description: Número da página (a partir de 1).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    AdminLoanPageLimit:
+      in: query
+      name: page[limit]
+      required: false
+      description: Itens por página (padrão 20, máximo 50).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+
+    AdminLoanFilterActive:
+      in: query
+      name: filter[active]
+      required: false
+      description: |
+        Restringe a empréstimos ativos (`true`) ou já devolvidos (`false`). Quando omitido ou em branco,
+        todos os empréstimos entram na listagem.
+      schema:
+        type: boolean
+        example: true
+
+    AdminLoanFilterReaderId:
+      in: query
+      name: filter[reader_id]
+      required: false
+      description: UUID do leitor para restringir resultados por correspondência exata.
+      schema:
+        type: string
+        format: uuid
+        example: 660e8400-e29b-41d4-a716-446655440001
+
+    AdminLoanFilterBookCopyId:
+      in: query
+      name: filter[book_copy_id]
+      required: false
+      description: UUID do exemplar para restringir resultados por correspondência exata.
+      schema:
+        type: string
+        format: uuid
+        example: 770e8400-e29b-41d4-a716-446655440002
+
+    AdminLoanSort:
+      in: query
+      name: sort
+      required: false
+      description: |
+        Ordenação pelos critérios `borrowed_at` (data do empréstimo) ou `returned` (situação de devolução).
+        Prefixo `-` indica ordem descendente (ex.: `-borrowed_at`, `-returned`). Vários campos podem ser
+        informados separados por vírgula (ex.: `returned,-borrowed_at`). `returned` coloca empréstimos ativos
+        primeiro; `-returned` coloca devolvidos primeiro. Sem `sort`, aplica-se `-borrowed_at`.
+        Valores fora de `borrowed_at` e `returned` resultam em resposta `400`.
+      schema:
+        type: string
+        example: '-borrowed_at'
 
     IfNoneMatch:
       in: header
@@ -2833,79 +3002,98 @@ components:
         - data
       properties:
         data:
+          $ref: '#/components/schemas/LoanResource'
+
+    LoanListResponse:
+      type: object
+      required:
+        - data
+        - metadata
+        - links
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoanResource'
+        metadata:
+          $ref: '#/components/schemas/CategoryListMetadata'
+        links:
+          $ref: '#/components/schemas/CategoryListPaginationLinks'
+
+    LoanResource:
+      type: object
+      required:
+        - id
+        - type
+        - attributes
+        - relationships
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          example: loan
+        attributes:
           type: object
           required:
-            - id
-            - type
-            - attributes
-            - relationships
+            - borrowed_at
+            - expected_return_at
+            - returned_at
           properties:
-            id:
+            borrowed_at:
               type: string
-              format: uuid
-            type:
+              format: date-time
+              description: Data e hora em que o exemplar foi emprestado.
+            expected_return_at:
               type: string
-              example: loan
-            attributes:
+              format: date-time
+              description: Data prevista para devolução (sete dias após o empréstimo, salvo alteração futura).
+            returned_at:
+              type: string
+              format: date-time
+              nullable: true
+              description: Data e hora da devolução; `null` enquanto o empréstimo estiver ativo.
+        relationships:
+          type: object
+          required:
+            - reader
+            - book_copy
+          properties:
+            reader:
               type: object
               required:
-                - borrowed_at
-                - expected_return_at
-                - returned_at
+                - data
               properties:
-                borrowed_at:
-                  type: string
-                  format: date-time
-                  description: Data e hora em que o exemplar foi emprestado.
-                expected_return_at:
-                  type: string
-                  format: date-time
-                  description: Data prevista para devolução (sete dias após o empréstimo, salvo alteração futura).
-                returned_at:
-                  type: string
-                  format: date-time
-                  nullable: true
-                  description: Data e hora da devolução; `null` enquanto o empréstimo estiver ativo.
-            relationships:
+                data:
+                  type: object
+                  required:
+                    - type
+                    - id
+                  properties:
+                    type:
+                      type: string
+                      example: reader
+                    id:
+                      type: string
+                      format: uuid
+            book_copy:
               type: object
               required:
-                - reader
-                - book_copy
+                - data
               properties:
-                reader:
+                data:
                   type: object
                   required:
-                    - data
+                    - type
+                    - id
                   properties:
-                    data:
-                      type: object
-                      required:
-                        - type
-                        - id
-                      properties:
-                        type:
-                          type: string
-                          example: reader
-                        id:
-                          type: string
-                          format: uuid
-                book_copy:
-                  type: object
-                  required:
-                    - data
-                  properties:
-                    data:
-                      type: object
-                      required:
-                        - type
-                        - id
-                      properties:
-                        type:
-                          type: string
-                          example: book_copy
-                        id:
-                          type: string
-                          format: uuid
+                    type:
+                      type: string
+                      example: book_copy
+                    id:
+                      type: string
+                      format: uuid
 
     CategoryResponse:
       $ref: '#/components/schemas/CategoryCreatedResponse'

@@ -33,7 +33,7 @@ Rails.application.routes.draw do
 
       resources :readers, only: [:create]
 
-      resources :loans, only: [:create] do
+      resources :loans, only: [:create, :index] do
         member do
           patch :return
         end

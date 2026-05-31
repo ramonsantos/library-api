@@ -1,7 +1,15 @@
 # frozen_string_literal: true
 
 class V1::Admin::LoansController < V1::Admin::BaseController
+  include IndexConcern
   include Admin::FetchResource
+
+  # GET /admin/loans
+  def index
+    response_body = fetch_data_and_build_index_response_body(index_scope, Admin::LoanSerializer)
+
+    render(json: response_body, status: :ok)
+  end
 
   # POST /admin/loans
   def create
@@ -18,6 +26,20 @@ class V1::Admin::LoansController < V1::Admin::BaseController
   end
 
   private
+
+  def index_scope
+    Loan.by_active_filter(
+      index_permitted_params.dig(:filter, :active)
+    ).by_reader_id_filter(
+      index_permitted_params.dig(:filter, :reader_id)
+    ).by_book_copy_id_filter(
+      index_permitted_params.dig(:filter, :book_copy_id)
+    ).then { |relation| LoanListSortService.call(relation, index_permitted_params[:sort]) }
+  end
+
+  def index_permitted_params
+    params.permit(:sort, filter: [:active, :reader_id, :book_copy_id], page: [:offset, :limit])
+  end
 
   def reader
     @reader ||= fetch_reader

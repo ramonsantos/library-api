@@ -832,10 +832,21 @@ RSpec.describe V1::Admin::BooksController, type: :request do
         details: { 'pages' => 256 },
         isbn: '9780000000500',
         authors: [author_1]
-      )
+      ).tap do |book|
+        book.cover_image.attach(
+          io: Rails.root.join('spec/fixtures/files/test_cover.png').open,
+          filename: 'cover.png',
+          content_type: 'image/png'
+        )
+        book.save!
+      end
     end
 
     context 'when success' do
+      let(:expected_cover_url) do
+        Rails.application.routes.url_helpers.rails_blob_url(book_record.reload.cover_image, only_path: false)
+      end
+
       let(:expected_body) do
         {
           data: {
@@ -846,7 +857,7 @@ RSpec.describe V1::Admin::BooksController, type: :request do
               isbn: '9780000000500',
               description: 'Romance brasileiro.',
               details: { pages: 256 },
-              cover_image_url: nil
+              cover_image_url: expected_cover_url
             },
             relationships: {
               category: {

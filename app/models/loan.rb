@@ -8,6 +8,24 @@ class Loan < ApplicationRecord
 
   scope :active, -> { where(returned_at: nil) }
 
+  scope :by_active_filter, lambda { |value|
+    next all if value.blank?
+
+    ActiveModel::Type::Boolean.new.cast(value) ? active : where.not(returned_at: nil)
+  }
+
+  scope :by_reader_id_filter, lambda { |reader_id|
+    next all if reader_id.blank?
+
+    where(reader_id: reader_id)
+  }
+
+  scope :by_book_copy_id_filter, lambda { |book_copy_id|
+    next all if book_copy_id.blank?
+
+    where(book_copy_id: book_copy_id)
+  }
+
   validates :borrowed_at, presence: true
   validates :expected_return_at, presence: true
   validate :book_copy_must_be_available, on: :create

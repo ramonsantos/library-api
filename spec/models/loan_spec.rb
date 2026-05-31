@@ -90,4 +90,88 @@ RSpec.describe Loan, type: :model do
       end
     end
   end
+
+  context 'when scopes' do
+    describe '.by_active_filter' do
+      subject(:result) { described_class.by_active_filter(filter_value) }
+
+      let(:book) { create(:book) }
+      let(:reader) { create(:reader, email: 'active.filter@example.com', cpf: '88073706032') }
+      let!(:active_loan) { create(:loan, reader: reader, book_copy: create(:book_copy, book: book)) }
+
+      let!(:returned_loan) do
+        create(:loan, :returned, reader: reader, book_copy: create(:book_copy, book: book))
+      end
+
+      context 'when filter value is blank' do
+        let(:filter_value) { nil }
+        let(:expected_result) { [active_loan, returned_loan] }
+
+        it { expect(subject).to match_array(expected_result) }
+      end
+
+      context 'when filter value is true' do
+        let(:filter_value) { 'true' }
+        let(:expected_result) { [active_loan] }
+
+        it { expect(subject).to match_array(expected_result) }
+      end
+
+      context 'when filter value is false' do
+        let(:filter_value) { 'false' }
+        let(:expected_result) { [returned_loan] }
+
+        it { expect(subject).to match_array(expected_result) }
+      end
+    end
+
+    describe '.by_reader_id_filter' do
+      subject(:result) { described_class.by_reader_id_filter(filter_reader_id) }
+
+      let(:book) { create(:book) }
+      let(:reader) { create(:reader, email: 'reader.one@example.com', cpf: '88073706032') }
+      let(:other_reader) { create(:reader, email: 'reader.two@example.com', cpf: '52998224725') }
+      let!(:loan) { create(:loan, reader: reader, book_copy: create(:book_copy, book: book)) }
+      let!(:other_loan) { create(:loan, reader: other_reader, book_copy: create(:book_copy, book: book)) }
+
+      context 'when reader id is blank' do
+        let(:filter_reader_id) { nil }
+        let(:expected_result) { [loan, other_loan] }
+
+        it { expect(subject).to match_array(expected_result) }
+      end
+
+      context 'when reader id is present' do
+        let(:filter_reader_id) { reader.id }
+        let(:expected_result) { [loan] }
+
+        it { expect(subject).to match_array(expected_result) }
+      end
+    end
+
+    describe '.by_book_copy_id_filter' do
+      subject(:result) { described_class.by_book_copy_id_filter(filter_book_copy_id) }
+
+      let(:book) { create(:book) }
+      let(:reader) { create(:reader, email: 'copy.filter@example.com', cpf: '88073706032') }
+      let(:book_copy) { create(:book_copy, book: book) }
+      let(:other_book_copy) { create(:book_copy, book: book) }
+      let!(:loan) { create(:loan, reader: reader, book_copy: book_copy) }
+      let!(:other_loan) { create(:loan, reader: reader, book_copy: other_book_copy) }
+
+      context 'when book copy id is blank' do
+        let(:filter_book_copy_id) { nil }
+        let(:expected_result) { [loan, other_loan] }
+
+        it { expect(subject).to match_array(expected_result) }
+      end
+
+      context 'when book copy id is present' do
+        let(:filter_book_copy_id) { book_copy.id }
+        let(:expected_result) { [loan] }
+
+        it { expect(subject).to match_array(expected_result) }
+      end
+    end
+  end
 end

@@ -24,6 +24,353 @@ RSpec.describe V1::Admin::LoansController, type: :request do
 
   before { travel_to(frozen_time) }
 
+  describe 'GET /admin/loans' do
+    subject(:request) { get(admin_loans_path, headers: headers, params: params) }
+
+    let(:params) { {} }
+
+    let(:expected_metadata) do
+      {
+        total_count: expected_total_count,
+        total_pages: expected_total_pages,
+        current_page_items: expected_current_page_items
+      }
+    end
+
+    let(:expected_body) do
+      {
+        data: expected_data,
+        metadata: expected_metadata,
+        links: {
+          first: expected_link_first,
+          last: expected_link_last,
+          next: expected_link_next,
+          prev: expected_link_prev
+        }
+      }
+    end
+
+    context 'when there are no loans' do
+      let(:expected_data) { [] }
+      let(:expected_total_count) { 0 }
+      let(:expected_total_pages) { 1 }
+      let(:expected_current_page_items) { 0 }
+      let(:expected_link_first) { { href: '/admin/loans?page[offset]=1&page[limit]=20' } }
+      let(:expected_link_last) { { href: '/admin/loans?page[offset]=1&page[limit]=20' } }
+      let(:expected_link_next) { nil }
+      let(:expected_link_prev) { nil }
+
+      before { subject }
+
+      it { expect(response).to be_correct_response(:ok, expected_body) }
+    end
+
+    context 'when there are loans' do
+      let(:reader_a) { create(:reader, email: 'reader.a@example.com', cpf: '88073706032') }
+      let(:reader_b) { create(:reader, email: 'reader.b@example.com', cpf: '52998224725') }
+      let(:book) { create(:book) }
+
+      let(:loan_1) do
+        create(
+          :loan,
+          reader: reader_a,
+          book_copy: create(:book_copy, book: book),
+          borrowed_at: frozen_time - 4.days,
+          expected_return_at: frozen_time + 3.days
+        )
+      end
+
+      let(:loan_2) do
+        create(
+          :loan,
+          reader: reader_a,
+          book_copy: create(:book_copy, book: book),
+          borrowed_at: frozen_time - 2.days,
+          expected_return_at: frozen_time + 5.days
+        )
+      end
+
+      let(:loan_3) do
+        create(
+          :loan,
+          reader: reader_b,
+          book_copy: create(:book_copy, book: book),
+          borrowed_at: frozen_time - 1.day,
+          expected_return_at: frozen_time + 6.days
+        )
+      end
+
+      let(:loan_4) do
+        create(
+          :loan,
+          :returned,
+          reader: reader_b,
+          book_copy: create(:book_copy, book: book),
+          borrowed_at: frozen_time - 5.days,
+          expected_return_at: frozen_time + 2.days,
+          returned_at: frozen_time - 3.days
+        )
+      end
+
+      let(:expected_loan_1) do
+        JSON.parse(Admin::LoanSerializer.new(loan_1).serializable_hash.to_json, symbolize_names: true)[:data]
+      end
+
+      let(:expected_loan_2) do
+        JSON.parse(Admin::LoanSerializer.new(loan_2).serializable_hash.to_json, symbolize_names: true)[:data]
+      end
+
+      let(:expected_loan_3) do
+        JSON.parse(Admin::LoanSerializer.new(loan_3).serializable_hash.to_json, symbolize_names: true)[:data]
+      end
+
+      let(:expected_loan_4) do
+        JSON.parse(Admin::LoanSerializer.new(loan_4).serializable_hash.to_json, symbolize_names: true)[:data]
+      end
+
+      before do
+        loan_1
+        loan_2
+        loan_3
+        loan_4
+
+        subject
+      end
+
+      context 'without params' do
+        let(:expected_data) { [expected_loan_3, expected_loan_2, expected_loan_1, expected_loan_4] }
+        let(:expected_total_count) { 4 }
+        let(:expected_total_pages) { 1 }
+        let(:expected_current_page_items) { 4 }
+        let(:expected_link_first) { { href: '/admin/loans?page[offset]=1&page[limit]=20' } }
+        let(:expected_link_last) { { href: '/admin/loans?page[offset]=1&page[limit]=20' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { nil }
+
+        it { expect(response).to be_correct_response(:ok, expected_body) }
+      end
+
+      context 'with pagination params' do
+        let(:params) { { page: { offset: 2, limit: 2 } } }
+        let(:expected_data) { [expected_loan_1, expected_loan_4] }
+        let(:expected_total_count) { 4 }
+        let(:expected_total_pages) { 2 }
+        let(:expected_current_page_items) { 2 }
+        let(:expected_link_first) { { href: '/admin/loans?page[offset]=1&page[limit]=2' } }
+        let(:expected_link_last) { { href: '/admin/loans?page[offset]=2&page[limit]=2' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { { href: '/admin/loans?page[offset]=1&page[limit]=2' } }
+
+        it { expect(response).to be_correct_response(:ok, expected_body) }
+      end
+
+      context 'with active filter' do
+        let(:params) { { filter: { active: 'true' } } }
+        let(:expected_data) { [expected_loan_3, expected_loan_2, expected_loan_1] }
+        let(:expected_total_count) { 3 }
+        let(:expected_total_pages) { 1 }
+        let(:expected_current_page_items) { 3 }
+        let(:expected_link_first) { { href: '/admin/loans?filter[active]=true&page[offset]=1&page[limit]=20' } }
+        let(:expected_link_last) { { href: '/admin/loans?filter[active]=true&page[offset]=1&page[limit]=20' } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { nil }
+
+        it { expect(response).to be_correct_response(:ok, expected_body) }
+      end
+
+      context 'with reader id filter' do
+        let(:params) { { filter: { reader_id: reader_a.id } } }
+        let(:expected_data) { [expected_loan_2, expected_loan_1] }
+        let(:expected_total_count) { 2 }
+        let(:expected_total_pages) { 1 }
+        let(:expected_current_page_items) { 2 }
+        let(:expected_link_first) { { href: "/admin/loans?filter[reader_id]=#{reader_a.id}&page[offset]=1&page[limit]=20" } }
+        let(:expected_link_last) { { href: "/admin/loans?filter[reader_id]=#{reader_a.id}&page[offset]=1&page[limit]=20" } }
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { nil }
+
+        it { expect(response).to be_correct_response(:ok, expected_body) }
+      end
+
+      context 'with book copy id filter' do
+        let(:params) { { filter: { book_copy_id: loan_3.book_copy_id } } }
+        let(:expected_data) { [expected_loan_3] }
+        let(:expected_total_count) { 1 }
+        let(:expected_total_pages) { 1 }
+        let(:expected_current_page_items) { 1 }
+        let(:expected_link_first) do
+          { href: "/admin/loans?filter[book_copy_id]=#{loan_3.book_copy_id}&page[offset]=1&page[limit]=20" }
+        end
+        let(:expected_link_last) do
+          { href: "/admin/loans?filter[book_copy_id]=#{loan_3.book_copy_id}&page[offset]=1&page[limit]=20" }
+        end
+        let(:expected_link_next) { nil }
+        let(:expected_link_prev) { nil }
+
+        it { expect(response).to be_correct_response(:ok, expected_body) }
+      end
+
+      context 'with sorting params' do
+        let(:params) { { sort: sort_param } }
+
+        context 'when ascending by borrowed_at' do
+          let(:sort_param) { 'borrowed_at' }
+          let(:expected_data) { [expected_loan_4, expected_loan_1, expected_loan_2, expected_loan_3] }
+          let(:expected_total_count) { 4 }
+          let(:expected_total_pages) { 1 }
+          let(:expected_current_page_items) { 4 }
+          let(:expected_link_first) { { href: '/admin/loans?sort=borrowed_at&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_last) { { href: '/admin/loans?sort=borrowed_at&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_next) { nil }
+          let(:expected_link_prev) { nil }
+
+          it { expect(response).to be_correct_response(:ok, expected_body) }
+        end
+
+        context 'when descending by returned' do
+          let(:sort_param) { '-returned' }
+          let(:expected_data) { [expected_loan_4, expected_loan_1, expected_loan_2, expected_loan_3] }
+          let(:expected_total_count) { 4 }
+          let(:expected_total_pages) { 1 }
+          let(:expected_current_page_items) { 4 }
+          let(:expected_link_first) { { href: '/admin/loans?sort=-returned&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_last) { { href: '/admin/loans?sort=-returned&page[offset]=1&page[limit]=20' } }
+          let(:expected_link_next) { nil }
+          let(:expected_link_prev) { nil }
+
+          it { expect(response).to be_correct_response(:ok, expected_body) }
+        end
+      end
+
+      context 'with pagination, filtering and sorting params' do
+        let(:params) do
+          {
+            filter: { active: 'true', reader_id: reader_a.id },
+            page: { offset: 1, limit: 1 },
+            sort: '-borrowed_at'
+          }
+        end
+        let(:expected_data) { [expected_loan_2] }
+        let(:expected_total_count) { 2 }
+        let(:expected_total_pages) { 2 }
+        let(:expected_current_page_items) { 1 }
+        let(:expected_link_first) do
+          {
+            href: "/admin/loans?filter[active]=true&filter[reader_id]=#{reader_a.id}&sort=-borrowed_at&page[offset]=1&page[limit]=1"
+          }
+        end
+        let(:expected_link_last) do
+          {
+            href: "/admin/loans?filter[active]=true&filter[reader_id]=#{reader_a.id}&sort=-borrowed_at&page[offset]=2&page[limit]=1"
+          }
+        end
+        let(:expected_link_next) do
+          {
+            href: "/admin/loans?filter[active]=true&filter[reader_id]=#{reader_a.id}&sort=-borrowed_at&page[offset]=2&page[limit]=1"
+          }
+        end
+        let(:expected_link_prev) { nil }
+
+        it { expect(response).to be_correct_response(:ok, expected_body) }
+      end
+
+      context 'when using ETag and If-None-Match' do
+        let(:params) { { filter: { active: 'true' }, page: { offset: 1, limit: 2 }, sort: '-borrowed_at' } }
+        let(:etag) { response.headers['ETag'] }
+        let(:second_request) { get(admin_loans_path, headers: second_request_headers, params: params) }
+
+        let(:second_request_headers) do
+          headers_authorization(
+            {
+              'Content-Type' => 'application/json',
+              'X-version' => 'v1',
+              'If-None-Match' => etag
+            },
+            user
+          )
+        end
+
+        before { etag }
+
+        context 'when If-None-Match matches the current list' do
+          before { second_request }
+
+          it 'returns not modified with an empty body' do
+            expect(response).to have_http_status(:not_modified)
+            expect(response.body).to eq('')
+          end
+        end
+
+        context 'when the list changes after the client cached ETag' do
+          before do
+            loan_3.update!(returned_at: frozen_time)
+            second_request
+          end
+
+          it 'returns ok with a non-empty JSON body' do
+            expect(response).to have_http_status(:ok)
+            expect(response.body).to be_present
+          end
+        end
+      end
+    end
+
+    context 'when error' do
+      context 'when "Bad Request" error' do
+        let(:params) { { sort: 'reader_id' } }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Invalid sort field',
+                detail: "The sort field 'reader_id' is not allowed",
+                code: 'invalid_sort_field',
+                source: { parameter: 'sort' }
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it 'returns a 400 status code' do
+          expect(response).to have_http_status(:bad_request)
+          expect(parsed_response).to eq(expected_body)
+        end
+      end
+
+      context 'when Unauthorized error' do
+        let(:headers) { v1_base_headers }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
+      end
+
+      context 'when Forbidden error' do
+        let(:user) { create(:admin_user, :without_roles) }
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:forbidden, forbidden_error_body) }
+      end
+    end
+  end
+
   describe 'POST /admin/loans' do
     subject(:request) { post(admin_loans_path, headers: headers, params: params.to_json) }
 
