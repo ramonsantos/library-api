@@ -22,7 +22,11 @@ Rails.application.routes.draw do
       resources :books, only: [:create, :destroy, :index, :show, :update] do
         resource :cover, only: [:update], controller: 'book_covers'
 
-        resources :book_copies, only: [:create]
+        resources :book_copies, only: [:create] do
+          member do
+            patch :discard
+          end
+        end
       end
 
       resources :categories, only: [:create, :destroy, :index, :update]

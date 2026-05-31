@@ -5,7 +5,7 @@ require 'rails_helper'
 RSpec.describe Admin::BookCopyPolicy, type: :policy do
   subject { described_class }
 
-  permissions(:create?) do
+  permissions(:create?, :discard?) do
     let(:user) { build(:admin_user, role) }
 
     context 'when user is library manager' do

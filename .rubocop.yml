@@ -168,6 +168,11 @@ RSpec/NestedGroups:
 RSpec/NamedSubject:
   Enabled: false
 
+# Rails
+Rails/HasManyOrHasOneDependent:
+  Exclude:
+    - app/models/book_copy.rb
+
 # RSpecRails
 RSpecRails/InferredSpecType:
   Enabled: false

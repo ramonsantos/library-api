@@ -1,3 +1,11 @@
+GIT
+  remote: https://github.com/rubysherpas/paranoia.git
+  revision: a950fe498191ba01fc45d716e7157d1903ef30b7
+  branch: core
+  specs:
+    paranoia (3.1.0)
+      activerecord (>= 7, < 8.2)
+
 GEM
   remote: https://rubygems.org/
   specs:
@@ -465,6 +473,7 @@ GEM
     thruster (0.1.20)
     thruster (0.1.20-aarch64-linux)
     thruster (0.1.20-x86_64-linux)
+    timecop (0.9.11)
     timeout (0.6.1)
     tsort (0.2.0)
     tzinfo (2.0.6)
@@ -519,6 +528,7 @@ DEPENDENCIES
   jsonapi-serializer (= 2.2.0)
   kamal (= 2.11.0)
   pagy (= 43.5.4)
+  paranoia!
   pg (= 1.6.3)
   pry-byebug (= 3.12.0)
   pry-rails (= 0.3.11)
@@ -543,6 +553,7 @@ DEPENDENCIES
   solid_cache (= 1.0.10)
   solid_queue (= 1.4.0)
   thruster (= 0.1.20)
+  timecop (= 0.9.11)
   versionist (= 2.0.1)
 
 CHECKSUMS
@@ -648,6 +659,7 @@ CHECKSUMS
   ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   pagy (43.5.4) sha256=2bdf3fa6b1e0cac5bbafe5d077fb24eb971f72f3194f8c6863a0f3867261ce59
   parallel (1.28.0) sha256=33e6de1484baf2524792d178b0913fc8eb94c628d6cfe45599ad4458c638c970
+  paranoia (3.1.0)
   parser (3.3.11.1) sha256=d17ace7aabe3e72c3cc94043714be27cc6f852f104d81aa284c2281aecc65d54
   pg (1.6.3) sha256=1388d0563e13d2758c1089e35e973a3249e955c659592d10e5b77c468f628a99
   pg (1.6.3-aarch64-linux) sha256=0698ad563e02383c27510b76bf7d4cd2de19cd1d16a5013f375dd473e4be72ea
@@ -715,6 +727,7 @@ CHECKSUMS
   thruster (0.1.20) sha256=c05f2fbcae527bbe093a6e6d84fb12d9d680617e7c162325d9b97e8e9d4b5201
   thruster (0.1.20-aarch64-linux) sha256=754f1701061235235165dde31e7a3bc87ec88066a02981ff4241fcda0d76d397
   thruster (0.1.20-x86_64-linux) sha256=d579f252bf67aee6ba6d957e48f566b72e019d7657ba2f267a5db1e4d91d2479
+  timecop (0.9.11) sha256=41284dc6e5041f2184f781ace766f942108c842f8d8c1386a26e6343decc7542
   timeout (0.6.1) sha256=78f57368a7e7bbadec56971f78a3f5ecbcfb59b7fcbb0a3ed6ddc08a5094accb
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   tzinfo (2.0.6) sha256=8daf828cc77bcf7d63b0e3bdb6caa47e2272dcfaf4fbfe46f8c3a9df087a829b

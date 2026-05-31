@@ -50,6 +50,9 @@ gem 'devise-jwt', '0.13.0'
 # Use Pundit for authorization
 gem 'pundit', '2.5.2'
 
+# Soft delete for Active Record (3.0.1 on RubyGems requires activerecord < 8.1; core supports Rails 8.1)
+gem 'paranoia', github: 'rubysherpas/paranoia', branch: 'core'
+
 group :development, :test do
   gem 'debug', platforms: [:mri], require: 'debug/prelude'
 
@@ -79,4 +82,5 @@ group :test do
   gem 'rspec-rails',      '8.0.4'
   gem 'shoulda-matchers', '7.0.1'
   gem 'simplecov',        '0.22.0'
+  gem 'timecop',          '0.9.11'
 end

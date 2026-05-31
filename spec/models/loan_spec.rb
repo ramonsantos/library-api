@@ -7,7 +7,7 @@ RSpec.describe Loan, type: :model do
 
   context 'when associations' do
     it { is_expected.to belong_to(:reader) }
-    it { is_expected.to belong_to(:book_copy) }
+    it { is_expected.to belong_to(:book_copy).inverse_of(:loans) }
   end
 
   context 'when validations' do

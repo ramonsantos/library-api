@@ -5,7 +5,7 @@ require 'rails_helper'
 RSpec.describe BookCopy, type: :model do
   context 'associations' do
     it { is_expected.to belong_to(:book) }
-    it { is_expected.to have_many(:loans).dependent(:restrict_with_exception) }
+    it { is_expected.to have_many(:loans) }
   end
 
   context 'validations' do
@@ -32,6 +32,17 @@ RSpec.describe BookCopy, type: :model do
       end
 
       it { is_expected.to define_enum_for(:status).with_values(expected_enum).backed_by_column_of_type(:enum) }
+    end
+  end
+
+  describe '#destroy' do
+    let(:book_copy) { create(:book_copy) }
+
+    it 'excludes destroyed records from the default scope' do
+      expect { book_copy.destroy }.to change { book_copy.reload.deleted_at }.from(nil)
+
+      expect(described_class.find_by(id: book_copy.id)).to be_nil
+      expect(described_class.with_deleted.find(book_copy.id)).to eq(book_copy)
     end
   end
 end

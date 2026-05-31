@@ -73,3 +73,7 @@ en:
         title: Loan already returned
         detail: This loan has already been returned
         code: already_returned
+      invalid_discard_status:
+        title: Invalid discard status
+        detail: The status must be lost or discarded
+        code: invalid_discard_status

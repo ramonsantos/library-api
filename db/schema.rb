@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_31_022706) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_31_155707) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -80,10 +80,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_31_022706) do
   create_table "book_copies", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "book_id", null: false
     t.datetime "created_at", null: false
+    t.datetime "deleted_at"
     t.string "rfid_tag", null: false
     t.enum "status", default: "available", null: false, enum_type: "book_copies__status_enum"
     t.datetime "updated_at", null: false
     t.index ["book_id"], name: "index_book_copies_on_book_id"
+    t.index ["deleted_at"], name: "index_book_copies_on_deleted_at"
     t.index ["rfid_tag"], name: "index_book_copies_on_rfid_tag", unique: true
   end
 

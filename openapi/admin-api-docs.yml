@@ -1016,6 +1016,126 @@ paths:
                         source:
                           pointer: /data/attributes/rfid_tag
 
+  /admin/books/{book_id}/book_copies/{id}/discard:
+    parameters:
+      - $ref: '#/components/parameters/BookCopyBookId'
+      - $ref: '#/components/parameters/BookCopyId'
+
+    patch:
+      tags:
+        - book_copies
+      summary: Dá baixa em um exemplar
+      description: |
+        Registra a baixa do exemplar informado em `id`, definindo o motivo final em `status`
+        (`lost` ou `discarded`) e removendo-o do catálogo ativo. A operação responde sem corpo (`204`).
+        Se o exemplar estiver emprestado (empréstimo ativo), a API **registra a devolução** desse empréstimo
+        antes da baixa, com a data de devolução definida pelo servidor (equivalente a
+        `PATCH /admin/loans/{id}/return`). Empréstimos já encerrados permanecem como estão.
+        Requer cabeçalho `X-Version: v1`.
+      operationId: discardAdminBookCopy
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscardBookCopyRequest'
+            examples:
+              lost:
+                summary: Exemplar extraviado
+                value:
+                  data:
+                    type: book_copy
+                    attributes:
+                      status: lost
+              discarded:
+                summary: Exemplar descartado
+                value:
+                  data:
+                    type: book_copy
+                    attributes:
+                      status: discarded
+      responses:
+        '204':
+          description: Exemplar dado baixa com sucesso
+        '400':
+          description: Requisição inválida — estrutura do JSON ausente ou incorreta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                missingData:
+                  summary: Atributo raiz `data` ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'data' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data
+                missingAttributes:
+                  summary: Bloco `attributes` ausente
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: The attribute 'attributes' can't be blank
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Livro ou exemplar não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                bookNotFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Book with the given id was not found
+                        code: resource_not_found
+                        source: {}
+                bookCopyNotFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The BookCopy with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '422':
+          description: Dados inválidos — status de baixa incorreto ou empréstimo já devolvido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                invalidDiscardStatus:
+                  summary: Status diferente de lost ou discarded
+                  value:
+                    errors:
+                      - title: Invalid discard status
+                        detail: The status must be lost or discarded
+                        code: invalid_discard_status
+                        source:
+                          pointer: /data/attributes/status
+                alreadyReturned:
+                  summary: Devolução repetida no empréstimo ativo
+                  value:
+                    errors:
+                      - title: Loan already returned
+                        detail: This loan has already been returned
+                        code: already_returned
+                        source:
+                          pointer: /data/attributes/returned_at
+
   /admin/authors:
     get:
       tags:
@@ -1855,6 +1975,15 @@ components:
         type: string
         format: uuid
 
+    BookCopyId:
+      in: path
+      name: id
+      required: true
+      description: Identificador UUID do exemplar
+      schema:
+        type: string
+        format: uuid
+
     LoanId:
       in: path
       name: id
@@ -2557,6 +2686,32 @@ components:
                   type: string
                   description: Identificador único do RFID do exemplar.
                   example: RFID-001
+
+    DiscardBookCopyRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - attributes
+          properties:
+            type:
+              type: string
+              example: book_copy
+            attributes:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  description: Motivo final da baixa do exemplar.
+                  enum:
+                    - lost
+                    - discarded
+                  example: lost
 
     BookCopyCreatedResponse:
       type: object

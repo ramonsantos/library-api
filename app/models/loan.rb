@@ -4,7 +4,7 @@ class Loan < ApplicationRecord
   MAX_BORROWED_BOOKS = 3
 
   belongs_to :reader
-  belongs_to :book_copy
+  belongs_to :book_copy, -> { with_deleted }, inverse_of: :loans
 
   scope :active, -> { where(returned_at: nil) }
 
