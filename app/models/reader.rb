@@ -8,11 +8,15 @@ class Reader < ApplicationRecord
 
   validates :name, presence: true
   validates :email, presence: true, uniqueness: true
-  validates :cpf, presence: true, uniqueness: true
+  validates :cpf, presence: true, uniqueness: true, unless: :deactivated?
   validates :card_number, presence: true, uniqueness: true
 
   def active?
     deactivated_at.nil?
+  end
+
+  def deactivated?
+    !active?
   end
 
   def deactivate!
@@ -20,6 +24,7 @@ class Reader < ApplicationRecord
     raise ActiveRecord::RecordInvalid, self if errors.any?
 
     update!(deactivated_at: Time.current)
+    DeactivateReaderJob.perform_later(id)
     self
   end
 end

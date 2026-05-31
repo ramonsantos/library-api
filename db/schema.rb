@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_31_192136) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_31_213202) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "hstore"
   enable_extension "pg_catalog.plpgsql"
@@ -147,7 +147,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_31_192136) do
 
   create_table "readers", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "card_number", null: false
-    t.string "cpf", limit: 11, null: false
+    t.string "cpf", limit: 11
     t.datetime "created_at", null: false
     t.datetime "deactivated_at"
     t.string "email", null: false
@@ -155,7 +155,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_31_192136) do
     t.hstore "preferences", default: {}, null: false
     t.datetime "updated_at", null: false
     t.index ["card_number"], name: "index_readers_on_card_number", unique: true
-    t.index ["cpf"], name: "index_readers_on_cpf", unique: true
+    t.index ["cpf"], name: "index_readers_on_cpf", unique: true, where: "(cpf IS NOT NULL)"
     t.index ["email"], name: "index_readers_on_email", unique: true
   end
 

@@ -1532,8 +1532,9 @@ paths:
       description: |
         Desativa o cadastro de um leitor, preservando empréstimos ativos e histórico. Após a desativação,
         o leitor não pode fazer login nem receber novos empréstimos; empréstimos já registrados permanecem
-        inalterados. A data de desativação é definida pelo servidor. Requer cabeçalho `X-Version: v1` e token
-        de administrador autenticado com perfil **operador**.
+        inalterados. A data de desativação é definida pelo servidor. A remoção da conta de acesso (`ReaderUser`)
+        e a liberação do CPF ocorrem de forma assíncrona; a resposta imediata pode ainda expor o CPF anterior.
+        Requer cabeçalho `X-Version: v1` e token de administrador autenticado com perfil **operador**.
       operationId: deactivateAdminReader
       parameters:
         - $ref: '#/components/parameters/XVersion'
@@ -2581,6 +2582,7 @@ components:
               format: email
             cpf:
               type: string
+              nullable: true
             card_number:
               type: string
               format: uuid

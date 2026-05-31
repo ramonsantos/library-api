@@ -23,6 +23,14 @@ RSpec.describe Reader, type: :model do
       it { is_expected.to validate_uniqueness_of(:cpf).case_insensitive }
       it { is_expected.to validate_uniqueness_of(:card_number).case_insensitive }
     end
+
+    context 'when the reader is deactivated' do
+      let(:reader) { create(:reader, deactivated_at: Time.current) }
+
+      it 'allows blank cpf' do
+        expect { reader.update!(cpf: nil) }.not_to raise_error
+      end
+    end
   end
 
   context 'when deactivate!' do
@@ -32,10 +40,14 @@ RSpec.describe Reader, type: :model do
     before { Timecop.freeze(frozen_time) }
 
     context 'when success' do
-      it 'sets deactivated_at' do
-        reader.deactivate!
+      before do
+        allow(DeactivateReaderJob).to receive(:perform_later).with(reader.id)
+      end
 
-        expect(reader.reload.deactivated_at).to eq(frozen_time)
+      it 'sets deactivated_at and enqueues cleanup job' do
+        expect { reader.deactivate! }.to change { reader.reload.deactivated_at }.from(nil).to(frozen_time)
+
+        expect(DeactivateReaderJob).to have_received(:perform_later).with(reader.id).once
       end
     end
 

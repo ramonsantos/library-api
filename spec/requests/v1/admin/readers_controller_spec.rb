@@ -229,11 +229,13 @@ RSpec.describe V1::Admin::ReadersController, type: :request do
 
       before do
         Timecop.freeze(frozen_time)
+        allow(DeactivateReaderJob).to receive(:perform_later).with(reader.id)
       end
 
-      it 'deactivates the reader and keeps active loans' do
+      it 'deactivates the reader and enqueues cleanup job' do
         expect { request }.to change(fetch_deactivated_at_proc, :call).from(nil).to(frozen_time)
 
+        expect(DeactivateReaderJob).to have_received(:perform_later).with(reader.id).once
         expect(response).to be_correct_response(:accepted, expected_body)
       end
     end
