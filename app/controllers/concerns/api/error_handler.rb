@@ -12,6 +12,7 @@ module Api::ErrorHandler
     rescue_from Errors::BadRequestError,              with: :render_api_error
     rescue_from Errors::NotFoundError,                with: :render_api_error
     rescue_from Errors::ForbiddenError,               with: :render_api_error
+    rescue_from Errors::UnprocessableEntityError,     with: :render_api_error
     rescue_from Pundit::NotAuthorizedError,           with: :render_forbidden_error
   end
 

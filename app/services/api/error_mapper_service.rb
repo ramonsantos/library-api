@@ -48,7 +48,7 @@ class Api::ErrorMapperService < ApplicationService
       :forbidden
     when ActiveRecord::RecordInvalid
       record_invalid_http_status(exception)
-    when ActiveRecord::DeleteRestrictionError
+    when Errors::UnprocessableEntityError, ActiveRecord::DeleteRestrictionError
       :unprocessable_content
     else
       raise ArgumentError, "Unhandled error: #{exception.class}"
@@ -67,6 +67,10 @@ class Api::ErrorMapperService < ApplicationService
     case exception
     when ActiveRecord::RecordInvalid
       record_invalid_serializer(exception)
+    when Errors::ConflictError
+      ApiErrorSerializer.new(exception, **conflict_serializer_options(exception))
+    when Errors::UnprocessableEntityError
+      ApiErrorSerializer.new(exception, variant: :unprocessable_entity_entries)
     when ActiveRecord::DeleteRestrictionError
       ApiErrorSerializer.new(exception, **delete_restriction_options)
     else
@@ -108,6 +112,12 @@ class Api::ErrorMapperService < ApplicationService
 
   def cover_image_size_error?(exception)
     exception.record.errors.any? { |record_error| record_error.type == :invalid_cover_image_size }
+  end
+
+  def conflict_serializer_options(exception)
+    return { variant: :preferences_outdated_entries } if exception.reason == :preferences_outdated
+
+    {}
   end
 
   def delete_restriction_options

@@ -28,6 +28,10 @@ en:
         title: Resource already exists
         detail: This %{model_name} already exists
         code: resource_already_exists
+      preferences_outdated:
+        title: Preferences outdated
+        detail: Preferences were changed by another request; retry with the ETag from your last successful update
+        code: preferences_outdated
     delete_restriction:
       resource_has_dependent_records:
         title: Deletion not allowed
@@ -48,6 +52,10 @@ en:
         title: Invalid sort field
         detail: "The sort field '%{field}' is not allowed"
         code: invalid_sort_field
+      empty_preference_operations:
+        title: Attribute is required
+        detail: At least one of 'set' or 'unset' must be provided
+        code: attribute_blank
     record_invalid:
       blank:
         title: Attribute is required

@@ -180,4 +180,62 @@ RSpec.describe ApiErrorSerializer do
       expect(serialized).to eq(expected_body)
     end
   end
+
+  context 'when error is Errors::BadRequestError without parameter or attribute' do
+    let(:error) { Errors::BadRequestError.new(:empty_preference_operations) }
+
+    let(:expected_body) do
+      {
+        errors: [
+          {
+            title: 'Attribute is required',
+            detail: "At least one of 'set' or 'unset' must be provided",
+            code: 'attribute_blank',
+            source: { pointer: '/data/attributes/empty_preference_operations' }
+          }
+        ]
+      }
+    end
+
+    it 'returns the bad request payload with error_code pointer' do
+      expect(serialized).to eq(expected_body)
+    end
+  end
+
+  context 'when error class is not handled' do
+    let(:error) { StandardError.new('unexpected') }
+
+    it 'raises ArgumentError' do
+      expect { serialized }.to raise_error(ArgumentError, 'Unhandled error: StandardError')
+    end
+  end
+
+  context 'when variant is record_invalid_duplicates_only_entries' do
+    let(:options) { { variant: :record_invalid_duplicates_only_entries } }
+
+    let(:category) { create(:category) }
+    let(:duplicate) { build(:category, code: category.code, name: 'Outra') }
+
+    let(:error) do
+      duplicate.validate
+      ActiveRecord::RecordInvalid.new(duplicate)
+    end
+
+    let(:expected_body) do
+      {
+        errors: [
+          {
+            title: 'Resource already exists',
+            detail: 'This Category already exists',
+            code: 'resource_already_exists',
+            source: {}
+          }
+        ]
+      }
+    end
+
+    it 'returns conflict payload for duplicate resource only' do
+      expect(serialized).to eq(expected_body)
+    end
+  end
 end

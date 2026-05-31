@@ -61,6 +61,8 @@ Rails.application.routes.draw do
       resources :books, only: [:index]
 
       resources :loans, only: [:index]
+
+      resource :preferences, only: [:update]
     end
   end
 end

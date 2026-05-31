@@ -23,6 +23,8 @@ tags:
     description: Livros disponíveis na biblioteca
   - name: loans
     description: Histórico de empréstimos do leitor autenticado
+  - name: preferences
+    description: Preferências do leitor no aplicativo
 
 servers:
   - url: http://localhost:3000
@@ -426,6 +428,140 @@ paths:
                         code: reader_deactivated
                         source: {}
 
+  /reader/preferences:
+    patch:
+      tags:
+        - preferences
+      summary: Atualiza preferências do leitor
+      description: |
+        Aplica alterações parciais nas preferências do leitor autenticado. Use `set` para adicionar ou atualizar
+        chaves e `unset` para removê-las; pelo menos um dos dois blocos deve estar presente e não vazio.
+        Chaves e valores em `set` devem ser strings não vazias; remoção de chaves é feita apenas via `unset`.
+        Requer cabeçalho `X-Version: v1` e autenticação de leitor (`Authorization: Bearer <token>`).
+        Controle otimista opcional: envie `If-Match` com o valor exato do cabeçalho `ETag` recebido na última
+        atualização bem-sucedida; se as preferências tiverem sido alteradas por outra requisição entretanto,
+        a API responde `409` e o cliente deve reenviar com o estado mais recente.
+      operationId: updateReaderPreferences
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ContentTypeJson'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReaderPreferencesRequest'
+            examples:
+              setAndUnset:
+                summary: Atualizar e remover chaves
+                value:
+                  data:
+                    type: reader_preferences
+                    attributes:
+                      set:
+                        theme: light
+                        font_size: large
+                      unset:
+                        - deprecated_flag
+              setOnly:
+                summary: Adicionar ou atualizar chaves
+                value:
+                  data:
+                    type: reader_preferences
+                    attributes:
+                      set:
+                        theme: dark
+      responses:
+        '200':
+          description: Preferências atualizadas
+          headers:
+            ETag:
+              description: |
+                Identificador da versão atual das preferências (timestamp da última alteração).
+                Pode ser reenviado em `If-Match` na próxima atualização para controle otimista.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReaderPreferencesResponse'
+              examples:
+                default:
+                  summary: Preferências após merge
+                  value:
+                    data:
+                      id: 550e8400-e29b-41d4-a716-446655440000
+                      type: reader_preferences
+                      attributes:
+                        preferences:
+                          theme: light
+                          font_size: large
+        '400':
+          description: Requisição inválida — corpo malformado ou sem operações em `set`/`unset`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                emptyOperations:
+                  summary: Nenhuma operação informada
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: At least one of 'set' or 'unset' must be provided
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Conta de leitor desativada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                readerDeactivated:
+                  summary: Leitor desativado
+                  value:
+                    errors:
+                      - title: Reader deactivated
+                        detail: This reader account has been deactivated
+                        code: reader_deactivated
+                        source: {}
+        '409':
+          description: Conflito — versão informada em `If-Match` está desatualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                preferencesOutdated:
+                  summary: Preferências alteradas por outra requisição
+                  value:
+                    errors:
+                      - title: Preferences outdated
+                        detail: Preferences were changed by another request; retry with the ETag from your last successful update
+                        code: preferences_outdated
+                        source: {}
+        '422':
+          description: Entidade não processável — chave ou valor inválido em `set` ou `unset`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                invalidSetValue:
+                  summary: Valor inválido em set
+                  value:
+                    errors:
+                      - title: Attribute is required
+                        detail: "The attribute 'set/theme' can't be blank"
+                        code: attribute_blank
+                        source:
+                          pointer: /data/attributes/set/theme
+
 components:
   securitySchemes:
     bearerAuth:
@@ -583,6 +719,17 @@ components:
         Valor do cabeçalho `ETag` recebido numa resposta `200` anterior para o mesmo recurso de listagem
         (mesma URL e mesmos parâmetros de consulta). Quando ainda corresponde ao estado atual do servidor,
         a resposta é `304 Not Modified` com corpo vazio.
+      schema:
+        type: string
+
+    IfMatch:
+      in: header
+      name: If-Match
+      required: false
+      description: |
+        Valor exato do cabeçalho `ETag` recebido na última resposta `200` de `PATCH /reader/preferences`.
+        Quando informado, a atualização só é aplicada se nenhuma outra requisição tiver alterado as
+        preferências desde então; caso contrário a API responde `409`.
       schema:
         type: string
 
@@ -928,3 +1075,73 @@ components:
                     id:
                       type: string
                       format: uuid
+
+    UpdateReaderPreferencesRequest:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - attributes
+          properties:
+            type:
+              type: string
+              example: reader_preferences
+            attributes:
+              type: object
+              minProperties: 1
+              properties:
+                set:
+                  type: object
+                  additionalProperties:
+                    type: string
+                    minLength: 1
+                  description: Chaves a adicionar ou atualizar (pares string → string não vazia).
+                  example:
+                    theme: light
+                unset:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                  description: Chaves a remover das preferências atuais.
+                  example:
+                    - deprecated_flag
+
+    ReaderPreferencesResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: '#/components/schemas/ReaderPreferencesResource'
+
+    ReaderPreferencesResource:
+      type: object
+      required:
+        - id
+        - type
+        - attributes
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador do leitor autenticado.
+        type:
+          type: string
+          example: reader_preferences
+        attributes:
+          type: object
+          required:
+            - preferences
+          properties:
+            preferences:
+              type: object
+              additionalProperties:
+                type: string
+              description: Mapa completo de preferências após o merge aplicado.
+              example:
+                theme: light
+                font_size: large

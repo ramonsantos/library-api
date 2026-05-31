@@ -6,6 +6,15 @@ class ApiErrorSerializer
   SCOPE_CONFLICT = 'api_error.conflict.resource_already_exists'
   SCOPE_DELETE_RESTRICTION = 'api_error.delete_restriction.resource_has_dependent_records'
 
+  STANDARD_ERROR_HANDLERS = {
+    ActionController::ParameterMissing => :parameter_missing_entries,
+    Errors::NotFoundError => :not_found_entries,
+    Errors::ConflictError => :standard_conflict_entries,
+    Errors::BadRequestError => :bad_request_entries,
+    Errors::ForbiddenError => :forbidden_entries,
+    ActiveRecord::DeleteRestrictionError => :delete_restriction_entries
+  }.freeze
+
   attr_reader :error, :options
 
   def initialize(error, **options)
@@ -18,22 +27,12 @@ class ApiErrorSerializer
   end
 
   def entries
-    case error
-    when ActionController::ParameterMissing
-      parameter_missing_entries
-    when Errors::NotFoundError
-      not_found_entries
-    when Errors::ConflictError
-      conflict_entries(model_name: error.model_name.capitalize)
-    when Errors::BadRequestError
-      bad_request_entries
-    when Errors::ForbiddenError
-      forbidden_entries
-    when ActiveRecord::DeleteRestrictionError
-      delete_restriction_entries
-    else
-      send(options.fetch(:variant))
-    end
+    return send(options[:variant]) if options[:variant]
+
+    handler = STANDARD_ERROR_HANDLERS[error.class]
+    return send(handler) if handler
+
+    raise ArgumentError, "Unhandled error: #{error.class}"
   end
 
   private
@@ -64,6 +63,10 @@ class ApiErrorSerializer
     ]
   end
 
+  def standard_conflict_entries
+    conflict_entries(model_name: error.model_name.capitalize)
+  end
+
   def conflict_entries(model_name:)
     [
       Api::I18nErrorEntry.build(
@@ -72,6 +75,14 @@ class ApiErrorSerializer
         source: {}
       )
     ]
+  end
+
+  def preferences_outdated_entries
+    [Api::I18nErrorEntry.build('api_error.conflict.preferences_outdated', source: {})]
+  end
+
+  def unprocessable_entity_entries
+    error.entries
   end
 
   def record_invalid_entries
@@ -144,17 +155,25 @@ class ApiErrorSerializer
 
   def bad_request_entries_source
     return { parameter: error.parameter.to_s } if error.parameter.present?
+    return { pointer: Api::SourcePointer.for(error.attribute) } if error.attribute.present?
 
-    { pointer: Api::SourcePointer.for(error.attribute) }
+    { pointer: Api::SourcePointer.for(error.error_code) }
   end
 
   def build_record_invalid_detail(record_error)
     I18n.t(
       "api_error.record_invalid.#{record_error.type}.detail",
       entity: record.class,
-      attribute: record_error.attribute,
+      attribute: record_invalid_attribute_name(record_error),
       count: record_error.try(:options).try(:fetch, :count, nil)
     )
+  end
+
+  def record_invalid_attribute_name(record_error)
+    attribute_string = record_error.attribute.to_s
+    return "set/#{attribute_string.delete_prefix('set__')}" if attribute_string.start_with?('set__')
+
+    attribute_string
   end
 
   def record
