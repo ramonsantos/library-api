@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class Reader::BookSerializer
+class BookSerializer
   include JSONAPI::Serializer
 
   attributes(:title, :isbn, :description, :details)

@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe Admin::CategorySerializer, type: :serializer do
+RSpec.describe CategorySerializer, type: :serializer do
   subject(:serializer) { described_class.new(category) }
 
   let(:category) { create(:category) }

@@ -7,7 +7,7 @@ class V1::Admin::BookCoversController < V1::Admin::BaseController
     book.cover_image.attach(cover_file)
     book.save!
 
-    render(json: Admin::BookSerializer.new(book))
+    render(json: BookSerializer.new(book))
   end
 
   private

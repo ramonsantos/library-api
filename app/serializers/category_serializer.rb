@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class Reader::CategorySerializer
+class CategorySerializer
   include JSONAPI::Serializer
 
   attributes(:name, :code)

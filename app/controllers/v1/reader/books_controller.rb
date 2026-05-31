@@ -6,7 +6,7 @@ class V1::Reader::BooksController < V1::Reader::BaseController
 
   # GET /reader/books
   def index
-    response_body = fetch_data_and_build_index_response_body(index_scope, Reader::BookSerializer)
+    response_body = fetch_data_and_build_index_response_body(index_scope, BookSerializer)
 
     render(json: response_body, status: :ok)
   end

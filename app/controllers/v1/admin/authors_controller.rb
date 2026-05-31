@@ -9,7 +9,7 @@ class V1::Admin::AuthorsController < V1::Admin::BaseController
     order = ListSortCriteriaService.call(index_permitted_params[:sort], allowed_fields: ['name'], default_order: { name: :asc })
     scope = Author.order(order).by_name_prefix_filter(index_permitted_params.dig(:filter, :name))
 
-    response_body = fetch_data_and_build_index_response_body(scope, Admin::AuthorSerializer)
+    response_body = fetch_data_and_build_index_response_body(scope, AuthorSerializer)
 
     render(json: response_body, status: :ok)
   end
@@ -18,14 +18,14 @@ class V1::Admin::AuthorsController < V1::Admin::BaseController
   def create
     author = Author.create!(author_params)
 
-    render(json: Admin::AuthorSerializer.new(author), status: :created)
+    render(json: AuthorSerializer.new(author), status: :created)
   end
 
   # PATCH /admin/authors/:id
   def update
     author.update!(author_params)
 
-    render(json: Admin::AuthorSerializer.new(author))
+    render(json: AuthorSerializer.new(author))
   end
 
   # DELETE /admin/authors/:id

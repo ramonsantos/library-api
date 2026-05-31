@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe Admin::AuthorSerializer, type: :serializer do
+RSpec.describe AuthorSerializer, type: :serializer do
   subject(:serializer) { described_class.new(author) }
 
   let(:author) { create(:author) }

@@ -31,8 +31,6 @@ class LoanListSortService < ApplicationService
         relation.order(borrowed_at: direction)
       when :returned
         relation.order(returned_order_clause(direction))
-      else
-        relation
       end
     end
   end

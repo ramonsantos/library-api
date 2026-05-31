@@ -7,14 +7,14 @@ class V1::Admin::BooksController < V1::Admin::BaseController
 
   # GET /admin/books
   def index
-    response_body = fetch_data_and_build_index_response_body(index_scope, Admin::BookSerializer)
+    response_body = fetch_data_and_build_index_response_body(index_scope, BookSerializer)
 
     render(json: response_body, status: :ok)
   end
 
   # GET /admin/books/:id
   def show
-    render(json: Admin::BookSerializer.new(book))
+    render(json: BookSerializer.new(book))
   end
 
   # POST /admin/books
@@ -25,14 +25,14 @@ class V1::Admin::BooksController < V1::Admin::BaseController
 
     book.save!
 
-    render(json: Admin::BookSerializer.new(book), status: :created)
+    render(json: BookSerializer.new(book), status: :created)
   end
 
   # PATCH /admin/books/:id
   def update
     book.update!(book_update_params)
 
-    render(json: Admin::BookSerializer.new(book))
+    render(json: BookSerializer.new(book))
   end
 
   # DELETE /admin/books/:id

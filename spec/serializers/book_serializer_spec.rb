@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe Admin::BookSerializer, type: :serializer do
+RSpec.describe BookSerializer, type: :serializer do
   subject(:serializer) { described_class.new(book) }
 
   let(:category) { create(:category) }

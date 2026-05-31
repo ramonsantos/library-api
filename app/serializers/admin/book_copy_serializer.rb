@@ -5,5 +5,5 @@ class Admin::BookCopySerializer
 
   attributes(:rfid_tag, :status)
 
-  has_one :book
+  has_one :book, serializer: BookSerializer
 end
