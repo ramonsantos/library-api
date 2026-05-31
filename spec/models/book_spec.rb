@@ -53,4 +53,102 @@ RSpec.describe Book, type: :model do
       end
     end
   end
+
+  context 'when scopes' do
+    describe '.by_title_prefix_filter' do
+      subject(:result) { described_class.by_title_prefix_filter(filter_term) }
+
+      let(:category) { create(:category) }
+      let(:author) { create(:author) }
+      let!(:book_1) { create(:book, category: category, authors: [author], title: 'Dom Casmurro', isbn: '9780000000001') }
+      let!(:book_2) { create(:book, category: category, authors: [author], title: 'Memórias Póstumas', isbn: '9780000000002') }
+
+      context 'when no filter term' do
+        let(:expected_result) { [book_1, book_2] }
+
+        context 'when term is nil' do
+          let(:filter_term) { nil }
+
+          it { expect(subject).to match_array(expected_result) }
+        end
+
+        context 'when term is blank' do
+          let(:filter_term) { '   ' }
+
+          it { expect(subject).to match_array(expected_result) }
+        end
+      end
+
+      context 'when term is present' do
+        let(:expected_result) { [book_1] }
+
+        context 'when term matches the start of the title' do
+          let(:filter_term) { 'dom' }
+
+          it { expect(subject).to match_array(expected_result) }
+        end
+
+        context 'when term is the full title' do
+          let(:filter_term) { 'Dom Casmurro' }
+
+          it { expect(subject).to match_array(expected_result) }
+        end
+
+        context 'when term matches no book' do
+          let(:filter_term) { 'Alienista' }
+          let(:expected_result) { [] }
+
+          it { expect(subject).to match_array(expected_result) }
+        end
+      end
+    end
+
+    describe '.by_isbn_filter' do
+      subject(:result) { described_class.by_isbn_filter(filter_term) }
+
+      let(:category) { create(:category) }
+      let(:author) { create(:author) }
+      let!(:book_1) { create(:book, category: category, authors: [author], title: 'Dom Casmurro', isbn: '9780000000001') }
+      let!(:book_2) { create(:book, category: category, authors: [author], title: 'Memórias Póstumas', isbn: '9780000000002') }
+
+      context 'when no filter term' do
+        let(:expected_result) { [book_1, book_2] }
+
+        context 'when term is nil' do
+          let(:filter_term) { nil }
+
+          it { expect(subject).to match_array(expected_result) }
+        end
+
+        context 'when term is blank' do
+          let(:filter_term) { '   ' }
+
+          it { expect(subject).to match_array(expected_result) }
+        end
+      end
+
+      context 'when term is present' do
+        context 'when term matches exactly' do
+          let(:filter_term) { '9780000000001' }
+          let(:expected_result) { [book_1] }
+
+          it { expect(subject).to match_array(expected_result) }
+        end
+
+        context 'when term is a prefix of an isbn' do
+          let(:filter_term) { '978000000000' }
+          let(:expected_result) { [] }
+
+          it { expect(subject).to match_array(expected_result) }
+        end
+
+        context 'when term matches no book' do
+          let(:filter_term) { '9780000000999' }
+          let(:expected_result) { [] }
+
+          it { expect(subject).to match_array(expected_result) }
+        end
+      end
+    end
+  end
 end

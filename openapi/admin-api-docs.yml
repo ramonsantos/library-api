@@ -281,6 +281,109 @@ paths:
                           pointer: /data/attributes/name
 
   /admin/books:
+    get:
+      tags:
+        - books
+      summary: Lista livros
+      description: |
+        Lista livros com paginação via `page[offset]` (página, a partir de 1) e `page[limit]` (padrão 20,
+        máximo 50), metadados e links na raiz da resposta. Ordenação opcional por título ou ISBN (`sort`):
+        `title`, `-title`, `isbn`, `-isbn` (vários campos separados por vírgula); sem `sort`, aplica-se
+        ordem ascendente por título. Valores de `sort` fora dos campos permitidos resultam em resposta `400`.
+        Opcionalmente filtra por título (`filter[title]`): comparação pelo **início** do título (prefixo);
+        e por ISBN (`filter[isbn]`): comparação por **valor exato**. Requer cabeçalho `X-Version: v1`.
+        Disponível a administradores autenticados com perfil **operador** ou **gerente da biblioteca**.
+        Revalidação opcional: o cliente pode enviar no cabeçalho `If-None-Match` o valor exato do `ETag`
+        recebido numa resposta anterior com a mesma URL e mesmos parâmetros de consulta; se a lista
+        ainda for a mesma, a API responde `304 Not Modified` com corpo vazio e o cliente reutiliza a
+        representação em cache.
+      operationId: listAdminBooks
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/AdminBookPageOffset'
+        - $ref: '#/components/parameters/AdminBookPageLimit'
+        - $ref: '#/components/parameters/AdminBookFilterTitle'
+        - $ref: '#/components/parameters/AdminBookFilterIsbn'
+        - $ref: '#/components/parameters/AdminBookSort'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Lista paginada de livros
+          headers:
+            ETag:
+              description: |
+                Identificador opaco da representação desta página (filtros, ordenação, paginação e dados).
+                Pode ser reenviado em `If-None-Match` para revalidar sem transferir o corpo quando nada mudou.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookListResponse'
+              examples:
+                default:
+                  summary: Primeira página
+                  value:
+                    data:
+                      - id: 550e8400-e29b-41d4-a716-446655440003
+                        type: book
+                        attributes:
+                          title: O Alienista
+                          isbn: '9780000000003'
+                          description: null
+                          details:
+                            pages: 256
+                          cover_image_url: null
+                        relationships:
+                          category:
+                            data:
+                              type: category
+                              id: 550e8400-e29b-41d4-a716-446655440000
+                          authors:
+                            data:
+                              - type: author
+                                id: 550e8400-e29b-41d4-a716-446655440001
+                    metadata:
+                      total_count: 1
+                      total_pages: 1
+                      current_page_items: 1
+                    links:
+                      first:
+                        href: /admin/books?page[offset]=1&page[limit]=20
+                      last:
+                        href: /admin/books?page[offset]=1&page[limit]=20
+                      next: null
+                      prev: null
+        '304':
+          description: |
+            A representação da lista para esta URL e parâmetros de consulta não mudou desde a resposta
+            cujo `ETag` foi enviado em `If-None-Match`. O corpo da resposta fica vazio; o cliente deve
+            usar a cópia já obtida anteriormente.
+          headers:
+            ETag:
+              description: Mesmo significado que na resposta `200` — confirmação da versão em cache.
+              schema:
+                type: string
+        '400':
+          description: Requisição inválida — campo de ordenação não permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                invalidSortField:
+                  summary: Campo de sort inválido
+                  value:
+                    errors:
+                      - title: Invalid sort field
+                        detail: "The sort field 'category' is not allowed"
+                        code: invalid_sort_field
+                        source:
+                          parameter: sort
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags:
         - books
@@ -1853,6 +1956,60 @@ components:
           - '-name'
         example: name
 
+    AdminBookPageOffset:
+      in: query
+      name: page[offset]
+      required: false
+      description: Número da página (a partir de 1).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    AdminBookPageLimit:
+      in: query
+      name: page[limit]
+      required: false
+      description: Itens por página (padrão 20, máximo 50).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+
+    AdminBookFilterTitle:
+      in: query
+      name: filter[title]
+      required: false
+      description: |
+        Texto para restringir resultados por título. A comparação usa o início do título do livro
+        (o texto pode ser um prefixo ou o título inteiro).
+      schema:
+        type: string
+        example: Dom
+
+    AdminBookFilterIsbn:
+      in: query
+      name: filter[isbn]
+      required: false
+      description: |
+        ISBN para restringir resultados. A comparação exige correspondência exata com o valor informado.
+      schema:
+        type: string
+        example: '9780000000003'
+
+    AdminBookSort:
+      in: query
+      name: sort
+      required: false
+      description: |
+        Ordenação pelos atributos `title` ou `isbn`. Prefixo `-` indica ordem descendente
+        (ex.: `-title`, `-isbn`). Vários campos podem ser informados separados por vírgula
+        (ex.: `title,-isbn`). Valores fora de `title` e `isbn` resultam em resposta `400`.
+      schema:
+        type: string
+        example: title
+
     IfNoneMatch:
       in: header
       name: If-None-Match
@@ -2281,84 +2438,102 @@ components:
         - data
       properties:
         data:
+          $ref: '#/components/schemas/BookResource'
+
+    BookListResponse:
+      type: object
+      required:
+        - data
+        - metadata
+        - links
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookResource'
+        metadata:
+          $ref: '#/components/schemas/CategoryListMetadata'
+        links:
+          $ref: '#/components/schemas/CategoryListPaginationLinks'
+
+    BookResource:
+      type: object
+      required:
+        - id
+        - type
+        - attributes
+        - relationships
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          example: book
+        attributes:
           type: object
           required:
-            - id
-            - type
-            - attributes
-            - relationships
+            - title
+            - isbn
+            - details
           properties:
-            id:
+            title:
               type: string
-              format: uuid
-            type:
+            isbn:
               type: string
-              example: book
-            attributes:
+            description:
+              type: string
+              nullable: true
+            details:
+              type: object
+              additionalProperties: true
+            cover_image_url:
+              type: string
+              nullable: true
+              description: URL absoluta para obter a imagem de capa quando existir; caso contrário, `null`.
+              example: http://localhost:3000/rails/active_storage/blobs/proxy/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBWZz09IiwiZXhwIjpudWxsLCJwdXIiOiJibG9iX2lkIn19--deadbeef/capa.png
+        relationships:
+          type: object
+          required:
+            - category
+            - authors
+          properties:
+            category:
               type: object
               required:
-                - title
-                - isbn
-                - details
+                - data
               properties:
-                title:
-                  type: string
-                isbn:
-                  type: string
-                description:
-                  type: string
-                  nullable: true
-                details:
+                data:
                   type: object
-                  additionalProperties: true
-                cover_image_url:
-                  type: string
-                  nullable: true
-                  description: URL absoluta para obter a imagem de capa quando existir; caso contrário, `null`.
-                  example: http://localhost:3000/rails/active_storage/blobs/proxy/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBWZz09IiwiZXhwIjpudWxsLCJwdXIiOiJibG9iX2lkIn19--deadbeef/capa.png
-            relationships:
+                  required:
+                    - type
+                    - id
+                  properties:
+                    type:
+                      type: string
+                      example: category
+                    id:
+                      type: string
+                      format: uuid
+            authors:
               type: object
               required:
-                - category
-                - authors
+                - data
               properties:
-                category:
-                  type: object
-                  required:
-                    - data
-                  properties:
-                    data:
-                      type: object
-                      required:
-                        - type
-                        - id
-                      properties:
-                        type:
-                          type: string
-                          example: category
-                        id:
-                          type: string
-                          format: uuid
-                authors:
-                  type: object
-                  required:
-                    - data
-                  properties:
-                    data:
-                      type: array
-                      items:
-                        type: object
-                        required:
-                          - type
-                          - id
-                        properties:
-                          type:
-                            type: string
-                            example: author
-                          id:
-                            type: string
-                            format: uuid
-                      description: Resource linkage dos autores vinculados ao livro.
+                data:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - type
+                      - id
+                    properties:
+                      type:
+                        type: string
+                        example: author
+                      id:
+                        type: string
+                        format: uuid
 
     CreateBookCopyRequest:
       type: object

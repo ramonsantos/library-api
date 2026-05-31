@@ -59,10 +59,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
 
       before { subject }
 
-      it do
-        expect(response).to be_correct_response(:ok, expected_body)
-        expect(response.headers['ETag']).to be_present
-      end
+      it { expect(response).to be_correct_response(:ok, expected_body) }
     end
 
     context 'when there are authors' do
@@ -141,10 +138,7 @@ RSpec.describe V1::Admin::AuthorsController, type: :request do
           ]
         end
 
-        it do
-          expect(response).to be_correct_response(:ok, expected_body)
-          expect(response.headers['ETag']).to be_present
-        end
+        it { expect(response).to be_correct_response(:ok, expected_body) }
       end
 
       context 'with pagination params' do

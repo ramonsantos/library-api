@@ -13,5 +13,9 @@ FactoryBot.define do
     trait :operator do
       roles { ['operator'] }
     end
+
+    trait :without_roles do
+      roles { [] }
+    end
   end
 end

@@ -14,4 +14,17 @@ class Book < ApplicationRecord
 
   validates_with BookCoverImageContentTypeValidator, if: -> { cover_image.attached? }
   validates_with BookCoverImageSizeValidator, if: -> { cover_image.attached? }
+
+  scope :by_title_prefix_filter, lambda { |term|
+    next all if term.blank?
+
+    safe_term = ActiveRecord::Base.sanitize_sql_like(term.strip)
+    where('books.title ILIKE ?', "#{safe_term}%")
+  }
+
+  scope :by_isbn_filter, lambda { |term|
+    next all if term.blank?
+
+    where(isbn: term.strip)
+  }
 end
