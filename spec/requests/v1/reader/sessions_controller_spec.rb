@@ -18,14 +18,14 @@ RSpec.describe V1::Reader::SessionsController, type: :request do
       }
     end
 
-    before do
-      reader_user
-      request
-    end
-
     context 'when success' do
       let(:email) { 'joao.silva@example.com' }
       let(:password) { '123456' }
+
+      before do
+        reader_user
+        request
+      end
 
       it 'returns a 201 status code and a JWT' do
         expect(response).to have_http_status(:created)
@@ -49,6 +49,34 @@ RSpec.describe V1::Reader::SessionsController, type: :request do
               }
             ]
           }
+        end
+
+        before { request }
+
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
+      end
+
+      context 'when the reader is deactivated' do
+        let(:email) { 'joao.silva@example.com' }
+        let(:password) { '123456' }
+
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Unauthorized',
+                detail: 'Invalid email or password',
+                code: 'unauthorized',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before do
+          reader_user
+          reader_user.reader.update!(deactivated_at: Time.current)
+          request
         end
 
         it { expect(response).to be_correct_response(:unauthorized, expected_body) }

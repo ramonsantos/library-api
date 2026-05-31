@@ -24,4 +24,29 @@ RSpec.describe Reader, type: :model do
       it { is_expected.to validate_uniqueness_of(:card_number).case_insensitive }
     end
   end
+
+  context 'when deactivate!' do
+    let(:reader) { create(:reader) }
+    let(:frozen_time) { Time.zone.parse('2026-05-31 19:21:36') }
+
+    before { Timecop.freeze(frozen_time) }
+
+    context 'when success' do
+      it 'sets deactivated_at' do
+        reader.deactivate!
+
+        expect(reader.reload.deactivated_at).to eq(frozen_time)
+      end
+    end
+
+    context 'when the reader was already deactivated' do
+      before { reader.update!(deactivated_at: Time.current) }
+
+      it 'raises a validation error' do
+        expect { reader.deactivate! }.to raise_error(ActiveRecord::RecordInvalid) do |error|
+          expect(error.record.errors.of_kind?(:deactivated_at, :already_deactivated)).to be(true)
+        end
+      end
+    end
+  end
 end

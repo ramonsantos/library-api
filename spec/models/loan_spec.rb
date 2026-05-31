@@ -42,6 +42,16 @@ RSpec.describe Loan, type: :model do
 
       it { expect(loan.errors.of_kind?(:reader, :too_many_borrowed_books)).to be(true) }
     end
+
+    context 'when reader is deactivated' do
+      let(:reader) { create(:reader, deactivated_at: Time.current) }
+      let(:book_copy) { create(:book_copy) }
+      let(:loan) { build(:loan, reader: reader, book_copy: book_copy) }
+
+      before { loan.validate }
+
+      it { expect(loan.errors.of_kind?(:reader, :reader_inactive)).to be(true) }
+    end
   end
 
   context 'when register!' do

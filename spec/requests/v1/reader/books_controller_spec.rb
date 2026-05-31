@@ -444,6 +444,28 @@ RSpec.describe V1::Reader::BooksController, type: :request do
 
         it { expect(response).to be_correct_response(:unauthorized, expected_body) }
       end
+
+      context 'when the reader account is deactivated' do
+        let(:expected_body) do
+          {
+            errors: [
+              {
+                title: 'Reader deactivated',
+                detail: 'This reader account has been deactivated',
+                code: 'reader_deactivated',
+                source: {}
+              }
+            ]
+          }
+        end
+
+        before do
+          user.reader.update!(deactivated_at: Time.current)
+          subject
+        end
+
+        it { expect(response).to be_correct_response(:forbidden, expected_body) }
+      end
     end
   end
 end

@@ -1468,6 +1468,7 @@ paths:
                         email: maria.souza@example.com
                         cpf: '52998224725'
                         card_number: 550e8400-e29b-41d4-a716-446655440001
+                        deactivated_at: null
         '400':
           description: Requisição inválida — estrutura do JSON ausente ou incorreta (ex. falta de `data`)
           content:
@@ -1519,6 +1520,76 @@ paths:
                         code: attribute_blank
                         source:
                           pointer: /data/attributes/name
+
+  /admin/readers/{id}/deactivate:
+    parameters:
+      - $ref: '#/components/parameters/ReaderId'
+
+    patch:
+      tags:
+        - readers
+      summary: Desativa um leitor
+      description: |
+        Desativa o cadastro de um leitor, preservando empréstimos ativos e histórico. Após a desativação,
+        o leitor não pode fazer login nem receber novos empréstimos; empréstimos já registrados permanecem
+        inalterados. A data de desativação é definida pelo servidor. Requer cabeçalho `X-Version: v1` e token
+        de administrador autenticado com perfil **operador**.
+      operationId: deactivateAdminReader
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+      responses:
+        '202':
+          description: Leitor desativado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReaderResponse'
+              examples:
+                default:
+                  value:
+                    data:
+                      id: 660e8400-e29b-41d4-a716-446655440001
+                      type: reader
+                      attributes:
+                        name: Maria Souza
+                        email: maria.souza@example.com
+                        cpf: '52998224725'
+                        card_number: 550e8400-e29b-41d4-a716-446655440001
+                        deactivated_at: '2026-05-31T19:21:36.000Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Leitor não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                notFound:
+                  value:
+                    errors:
+                      - title: Resource not found
+                        detail: The Reader with the given id was not found
+                        code: resource_not_found
+                        source: {}
+        '422':
+          description: Leitor já desativado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                alreadyDeactivated:
+                  summary: Desativação repetida
+                  value:
+                    errors:
+                      - title: Reader already deactivated
+                        detail: This reader has already been deactivated
+                        code: already_deactivated
+                        source:
+                          pointer: /data/attributes/deactivated_at
 
   /admin/loans:
     get:
@@ -2096,6 +2167,15 @@ components:
         type: string
         format: uuid
 
+    ReaderId:
+      in: path
+      name: id
+      required: true
+      description: Identificador UUID do leitor
+      schema:
+        type: string
+        format: uuid
+
     AdminCategoryPageOffset:
       in: query
       name: page[offset]
@@ -2461,37 +2541,54 @@ components:
         - data
       properties:
         data:
+          $ref: '#/components/schemas/ReaderResource'
+
+    ReaderResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: '#/components/schemas/ReaderResource'
+
+    ReaderResource:
+      type: object
+      required:
+        - id
+        - type
+        - attributes
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador do leitor
+        type:
+          type: string
+          example: reader
+        attributes:
           type: object
           required:
-            - id
-            - type
-            - attributes
+            - name
+            - email
+            - cpf
+            - card_number
+            - deactivated_at
           properties:
-            id:
+            name:
+              type: string
+            email:
+              type: string
+              format: email
+            cpf:
+              type: string
+            card_number:
               type: string
               format: uuid
-              description: Identificador do leitor
-            type:
+            deactivated_at:
               type: string
-              example: reader
-            attributes:
-              type: object
-              required:
-                - name
-                - email
-                - cpf
-                - card_number
-              properties:
-                name:
-                  type: string
-                email:
-                  type: string
-                  format: email
-                cpf:
-                  type: string
-                card_number:
-                  type: string
-                  format: uuid
+              format: date-time
+              nullable: true
+              description: Data e hora da desativação; `null` enquanto o leitor estiver ativo
 
     AuthorListResponse:
       type: object

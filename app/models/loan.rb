@@ -30,6 +30,7 @@ class Loan < ApplicationRecord
   validates :expected_return_at, presence: true
   validate :book_copy_must_be_available, on: :create
   validate :reader_must_not_exceed_borrow_limit, on: :create
+  validate :reader_must_be_active, on: :create
 
   def self.register!(reader:, book_copy:)
     transaction do
@@ -70,5 +71,11 @@ class Loan < ApplicationRecord
     return if reader.loans.active.count < MAX_BORROWED_BOOKS
 
     errors.add(:reader, :too_many_borrowed_books)
+  end
+
+  def reader_must_be_active
+    return if reader.blank? || reader.active?
+
+    errors.add(:reader, :reader_inactive)
   end
 end

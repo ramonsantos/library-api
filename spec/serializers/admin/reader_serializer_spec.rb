@@ -24,7 +24,8 @@ RSpec.describe Admin::ReaderSerializer, type: :serializer do
           name: 'João da Silva',
           email: 'joao.silva@example.com',
           cpf: '88073706032',
-          card_number: '550e8400-e29b-41d4-a716-446655440000'
+          card_number: '550e8400-e29b-41d4-a716-446655440000',
+          deactivated_at: nil
         }
       }
     }

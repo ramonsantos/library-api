@@ -31,7 +31,11 @@ Rails.application.routes.draw do
 
       resources :categories, only: [:create, :destroy, :index, :update]
 
-      resources :readers, only: [:create]
+      resources :readers, only: [:create] do
+        member do
+          patch :deactivate
+        end
+      end
 
       resources :loans, only: [:create, :index] do
         member do

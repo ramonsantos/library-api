@@ -3,5 +3,5 @@
 class Admin::ReaderSerializer
   include JSONAPI::Serializer
 
-  attributes(:name, :email, :cpf, :card_number)
+  attributes(:name, :email, :cpf, :card_number, :deactivated_at)
 end

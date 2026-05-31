@@ -10,6 +10,10 @@ en:
         title: Forbidden
         detail: You are not allowed to perform this action
         code: forbidden
+      reader_deactivated:
+        title: Reader deactivated
+        detail: This reader account has been deactivated
+        code: reader_deactivated
     parameter_missing:
       title: Attribute is required
       detail: "The attribute '%{attribute}' can't be blank"
@@ -77,3 +81,11 @@ en:
         title: Invalid discard status
         detail: The status must be lost or discarded
         code: invalid_discard_status
+      already_deactivated:
+        title: Reader already deactivated
+        detail: This reader has already been deactivated
+        code: already_deactivated
+      reader_inactive:
+        title: Reader inactive
+        detail: This reader is deactivated and cannot borrow books
+        code: reader_inactive

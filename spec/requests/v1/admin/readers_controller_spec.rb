@@ -52,7 +52,8 @@ RSpec.describe V1::Admin::ReadersController, type: :request do
               name: 'Maria Souza',
               email: 'maria.souza@example.com',
               cpf: '52998224725',
-              card_number: card_number
+              card_number: card_number,
+              deactivated_at: nil
             }
           }
         }
@@ -194,6 +195,116 @@ RSpec.describe V1::Admin::ReadersController, type: :request do
           expect(response).to have_http_status(:unprocessable_content)
           expect(parsed_response[:errors]).to eq(expected_errors)
         end
+      end
+    end
+  end
+
+  describe 'PATCH /admin/readers/:id/deactivate' do
+    subject(:request) { patch(deactivate_admin_reader_path(reader_id), headers: headers) }
+
+    let(:user) { create(:admin_user, :operator) }
+    let(:reader) { create(:reader) }
+    let(:reader_id) { reader.id }
+    let(:frozen_time) { Time.zone.parse('2026-05-31 19:21:36') }
+    let(:fetch_deactivated_at_proc) { proc { Reader.find(reader_id).deactivated_at } }
+
+    context 'when success' do
+      let(:book_copy) { create(:book_copy) }
+
+      let(:expected_body) do
+        {
+          data: {
+            id: reader.id,
+            type: 'reader',
+            attributes: {
+              name: reader.name,
+              email: reader.email,
+              cpf: reader.cpf,
+              card_number: reader.card_number,
+              deactivated_at: '2026-05-31T19:21:36.000Z'
+            }
+          }
+        }
+      end
+
+      before do
+        Timecop.freeze(frozen_time)
+      end
+
+      it 'deactivates the reader and keeps active loans' do
+        expect { request }.to change(fetch_deactivated_at_proc, :call).from(nil).to(frozen_time)
+
+        expect(response).to be_correct_response(:accepted, expected_body)
+      end
+    end
+
+    context 'when error' do
+      let(:expected_body) { { errors: expected_errors } }
+
+      context 'when "Unauthorized" error' do
+        let(:headers) { v1_base_headers }
+
+        let(:expected_errors) do
+          [
+            {
+              title: 'Unauthorized',
+              detail: 'Invalid email or password',
+              code: 'unauthorized',
+              source: {}
+            }
+          ]
+        end
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:unauthorized, expected_body) }
+      end
+
+      context 'when Forbidden error' do
+        let(:user) { create(:admin_user, :library_manager) }
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:forbidden, forbidden_error_body) }
+      end
+
+      context 'when "Not Found" error' do
+        let(:reader_id) { '00000000-0000-0000-0000-000000000000' }
+
+        let(:expected_errors) do
+          [
+            {
+              title: 'Resource not found',
+              detail: 'The Reader with the given id was not found',
+              code: 'resource_not_found',
+              source: {}
+            }
+          ]
+        end
+
+        before { subject }
+
+        it { expect(response).to be_correct_response(:not_found, expected_body) }
+      end
+
+      context 'when Unprocessable Content error' do
+        let(:expected_errors) do
+          [
+            {
+              title: 'Reader already deactivated',
+              detail: 'This reader has already been deactivated',
+              code: 'already_deactivated',
+              source: { pointer: '/data/attributes/deactivated_at' }
+            }
+          ]
+        end
+
+        before do
+          reader.update!(deactivated_at: Time.current)
+          subject
+        end
+
+        it { expect(response).to be_correct_response(:unprocessable_content, expected_body) }
       end
     end
   end

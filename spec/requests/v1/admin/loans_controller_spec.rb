@@ -589,6 +589,25 @@ RSpec.describe V1::Admin::LoansController, type: :request do
 
           it { expect(response).to be_correct_response(:unprocessable_content, expected_body) }
         end
+
+        context 'when the reader is deactivated' do
+          let(:reader) { create(:reader, deactivated_at: Time.current) }
+
+          let(:expected_errors) do
+            [
+              {
+                title: 'Reader inactive',
+                detail: 'This reader is deactivated and cannot borrow books',
+                code: 'reader_inactive',
+                source: { pointer: '/data/attributes/reader' }
+              }
+            ]
+          end
+
+          before { subject }
+
+          it { expect(response).to be_correct_response(:unprocessable_content, expected_body) }
+        end
       end
     end
   end
