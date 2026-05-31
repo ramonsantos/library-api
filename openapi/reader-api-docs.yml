@@ -19,6 +19,8 @@ tags:
     description: Sessão do leitor
   - name: registrations
     description: Registro de leitor
+  - name: books
+    description: Livros disponíveis na biblioteca
 
 servers:
   - url: http://localhost:3000
@@ -211,6 +213,108 @@ paths:
                         source:
                           pointer: /data/attributes/password
 
+  /reader/books:
+    get:
+      tags:
+        - books
+      summary: Lista livros
+      description: |
+        Lista livros com paginação via `page[offset]` (página, a partir de 1) e `page[limit]` (padrão 20,
+        máximo 50), metadados e links na raiz da resposta. Ordenação opcional por título ou ISBN (`sort`):
+        `title`, `-title`, `isbn`, `-isbn` (vários campos separados por vírgula); sem `sort`, aplica-se
+        ordem ascendente por título. Valores de `sort` fora dos campos permitidos resultam em resposta `400`.
+        Opcionalmente filtra por título (`filter[title]`): comparação pelo **início** do título (prefixo);
+        e por ISBN (`filter[isbn]`): comparação por **valor exato**. Requer cabeçalho `X-Version: v1` e
+        autenticação de leitor (`Authorization: Bearer <token>`). Revalidação opcional: o cliente pode enviar
+        no cabeçalho `If-None-Match` o valor exato do `ETag` recebido numa resposta anterior com a mesma URL
+        e mesmos parâmetros de consulta; se a lista ainda for a mesma, a API responde `304 Not Modified` com
+        corpo vazio e o cliente reutiliza a representação em cache.
+      operationId: listReaderBooks
+      parameters:
+        - $ref: '#/components/parameters/XVersion'
+        - $ref: '#/components/parameters/ReaderBookPageOffset'
+        - $ref: '#/components/parameters/ReaderBookPageLimit'
+        - $ref: '#/components/parameters/ReaderBookFilterTitle'
+        - $ref: '#/components/parameters/ReaderBookFilterIsbn'
+        - $ref: '#/components/parameters/ReaderBookSort'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Lista paginada de livros
+          headers:
+            ETag:
+              description: |
+                Identificador opaco da representação desta página (filtros, ordenação, paginação e dados).
+                Pode ser reenviado em `If-None-Match` para revalidar sem transferir o corpo quando nada mudou.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookListResponse'
+              examples:
+                default:
+                  summary: Primeira página
+                  value:
+                    data:
+                      - id: 550e8400-e29b-41d4-a716-446655440003
+                        type: book
+                        attributes:
+                          title: O Alienista
+                          isbn: '9780000000003'
+                          description: null
+                          details:
+                            pages: 256
+                          cover_image_url: null
+                        relationships:
+                          category:
+                            data:
+                              type: category
+                              id: 550e8400-e29b-41d4-a716-446655440000
+                          authors:
+                            data:
+                              - type: author
+                                id: 550e8400-e29b-41d4-a716-446655440001
+                    metadata:
+                      total_count: 1
+                      total_pages: 1
+                      current_page_items: 1
+                    links:
+                      first:
+                        href: /reader/books?page[offset]=1&page[limit]=20
+                      last:
+                        href: /reader/books?page[offset]=1&page[limit]=20
+                      next: null
+                      prev: null
+        '304':
+          description: |
+            A representação da lista para esta URL e parâmetros de consulta não mudou desde a resposta
+            cujo `ETag` foi enviado em `If-None-Match`. O corpo da resposta fica vazio; o cliente deve
+            usar a cópia já obtida anteriormente.
+          headers:
+            ETag:
+              description: Mesmo significado que na resposta `200` — confirmação da versão em cache.
+              schema:
+                type: string
+        '400':
+          description: Requisição inválida — campo de ordenação não permitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonApiErrorsResponse'
+              examples:
+                invalidSortField:
+                  summary: Campo de sort inválido
+                  value:
+                    errors:
+                      - title: Invalid sort field
+                        detail: "The sort field 'category' is not allowed"
+                        code: invalid_sort_field
+                        source:
+                          parameter: sort
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -261,6 +365,71 @@ components:
         enum:
           - application/json
       example: application/json
+
+    ReaderBookPageOffset:
+      in: query
+      name: page[offset]
+      required: false
+      description: Número da página (a partir de 1).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    ReaderBookPageLimit:
+      in: query
+      name: page[limit]
+      required: false
+      description: Itens por página (padrão 20, máximo 50).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+
+    ReaderBookFilterTitle:
+      in: query
+      name: filter[title]
+      required: false
+      description: |
+        Texto para restringir resultados por título. A comparação usa o início do título do livro
+        (o texto pode ser um prefixo ou o título inteiro).
+      schema:
+        type: string
+        example: Dom
+
+    ReaderBookFilterIsbn:
+      in: query
+      name: filter[isbn]
+      required: false
+      description: |
+        ISBN para restringir resultados. A comparação exige correspondência exata com o valor informado.
+      schema:
+        type: string
+        example: '9780000000003'
+
+    ReaderBookSort:
+      in: query
+      name: sort
+      required: false
+      description: |
+        Ordenação pelos atributos `title` ou `isbn`. Prefixo `-` indica ordem descendente
+        (ex.: `-title`, `-isbn`). Vários campos podem ser informados separados por vírgula
+        (ex.: `title,-isbn`). Valores fora de `title` e `isbn` resultam em resposta `400`.
+      schema:
+        type: string
+        example: title
+
+    IfNoneMatch:
+      in: header
+      name: If-None-Match
+      required: false
+      description: |
+        Valor do cabeçalho `ETag` recebido numa resposta `200` anterior para o mesmo recurso de listagem
+        (mesma URL e mesmos parâmetros de consulta). Quando ainda corresponde ao estado atual do servidor,
+        a resposta é `304 Not Modified` com corpo vazio.
+      schema:
+        type: string
 
   schemas:
     ReaderSignInRequest:
@@ -390,3 +559,144 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/JsonApiErrorItem'
+
+    BookListResponse:
+      type: object
+      required:
+        - data
+        - metadata
+        - links
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookResource'
+        metadata:
+          $ref: '#/components/schemas/ListMetadata'
+        links:
+          $ref: '#/components/schemas/ListPaginationLinks'
+
+    BookResource:
+      type: object
+      required:
+        - id
+        - type
+        - attributes
+        - relationships
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          example: book
+        attributes:
+          type: object
+          required:
+            - title
+            - isbn
+            - details
+          properties:
+            title:
+              type: string
+            isbn:
+              type: string
+            description:
+              type: string
+              nullable: true
+            details:
+              type: object
+              additionalProperties: true
+            cover_image_url:
+              type: string
+              nullable: true
+              description: URL absoluta para obter a imagem de capa quando existir; caso contrário, `null`.
+        relationships:
+          type: object
+          required:
+            - category
+            - authors
+          properties:
+            category:
+              type: object
+              required:
+                - data
+              properties:
+                data:
+                  type: object
+                  required:
+                    - type
+                    - id
+                  properties:
+                    type:
+                      type: string
+                      example: category
+                    id:
+                      type: string
+                      format: uuid
+            authors:
+              type: object
+              required:
+                - data
+              properties:
+                data:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - type
+                      - id
+                    properties:
+                      type:
+                        type: string
+                        example: author
+                      id:
+                        type: string
+                        format: uuid
+
+    ListMetadata:
+      type: object
+      required:
+        - total_count
+        - total_pages
+        - current_page_items
+      properties:
+        total_count:
+          type: integer
+          minimum: 0
+          description: Total de itens que atendem ao filtro (todas as páginas)
+        total_pages:
+          type: integer
+          minimum: 1
+          description: Total de páginas
+        current_page_items:
+          type: integer
+          minimum: 0
+          description: Quantidade de itens retornados na página atual
+
+    ListPaginationLinks:
+      type: object
+      required:
+        - first
+        - last
+        - next
+        - prev
+      properties:
+        first:
+          $ref: '#/components/schemas/PaginationLink'
+        last:
+          $ref: '#/components/schemas/PaginationLink'
+        next:
+          $ref: '#/components/schemas/PaginationLink'
+        prev:
+          $ref: '#/components/schemas/PaginationLink'
+
+    PaginationLink:
+      nullable: true
+      description: Objeto com URL relativa em `href`, ou null quando o link não se aplica.
+      type: object
+      properties:
+        href:
+          type: string
+          format: uri-reference
+          example: /reader/books?page[offset]=1&page[limit]=20

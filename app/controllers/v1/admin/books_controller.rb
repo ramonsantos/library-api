@@ -3,19 +3,11 @@
 class V1::Admin::BooksController < V1::Admin::BaseController
   include IndexConcern
   include Admin::FetchResource
+  include BooksIndexConcern
 
   # GET /admin/books
   def index
-    order = ListSortCriteriaService.call(
-      index_permitted_params[:sort],
-      allowed_fields: ['title', 'isbn'],
-      default_order: { title: :asc }
-    )
-    scope = Book.order(order).by_title_prefix_filter(
-      index_permitted_params.dig(:filter, :title)
-    ).by_isbn_filter(index_permitted_params.dig(:filter, :isbn)).includes(:cover_image_attachment)
-
-    response_body = fetch_data_and_build_index_response_body(scope, Admin::BookSerializer)
+    response_body = fetch_data_and_build_index_response_body(index_scope, Admin::BookSerializer)
 
     render(json: response_body, status: :ok)
   end

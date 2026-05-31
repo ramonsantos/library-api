@@ -1,7 +1,7 @@
 ---
 description: Padrões para service objects em app/services
 globs: app/services/**/*.rb
-alwaysApply: false
+alwaysApply: true
 ---
 
 # Services — convenções
