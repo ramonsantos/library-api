@@ -18,7 +18,7 @@ gem 'solid_cache', '1.0.10'
 gem 'sidekiq', '8.1.6'
 
 # Reduces boot times through caching; required in config/boot.rb
-gem 'bootsnap', '1.24.4', require: false
+gem 'bootsnap', '1.24.6', require: false
 
 # Deploy this application anywhere as a Docker container [https://kamal-deploy.org]
 gem 'kamal', '2.11.0', require: false
