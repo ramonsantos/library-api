@@ -72,7 +72,7 @@ group :development do
   gem 'rubocop-factory_bot',   '2.28.0', require: false
   gem 'rubocop-performance',   '1.26.1', require: false
   gem 'rubocop-rails',         '2.34.3', require: false
-  gem 'rubocop-rspec',         '3.9.0',  require: false
+  gem 'rubocop-rspec',         '3.10.1',  require: false
   gem 'rubocop-rspec_rails',   '2.32.0', require: false
   gem 'rubocop-thread_safety', '0.7.3',  require: false
   gem 'ruby-lsp-brakeman',               require: false
