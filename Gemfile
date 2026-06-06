@@ -31,7 +31,7 @@ gem 'benchmark', '0.5.0'
 gem 'image_processing', '1.4.0'
 
 # S3-compatible storage (MinIO, AWS S3) for Active Storage
-gem 'aws-sdk-s3', '1.222.0'
+gem 'aws-sdk-s3', '1.225.0'
 
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 gem 'rack-cors', '3.0.0'
