@@ -43,7 +43,7 @@ gem 'versionist', '2.0.1'
 gem 'jsonapi-serializer', '2.2.0'
 
 # Use Pagy to paginate data
-gem 'pagy', '43.5.4'
+gem 'pagy', '43.5.5'
 
 # Use Devise to manage authentication
 gem 'devise', '5.0.4'
