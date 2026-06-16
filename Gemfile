@@ -68,7 +68,7 @@ group :development do
   gem 'brakeman',              '8.0.4',  require: false
   gem 'bundler-audit',         '0.9.3',  require: false
   gem 'reek',                  '6.5.0',  require: false
-  gem 'rubocop',               '1.86.2', require: false
+  gem 'rubocop',               '1.87.0', require: false
   gem 'rubocop-factory_bot',   '2.28.0', require: false
   gem 'rubocop-performance',   '1.26.1', require: false
   gem 'rubocop-rails',         '2.34.3', require: false
