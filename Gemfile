@@ -9,7 +9,7 @@ gem 'rails', '8.1.3'
 gem 'pg', '1.6.3'
 
 # Use the Puma web server [https://github.com/puma/puma]
-gem 'puma', '8.0.1'
+gem 'puma', '8.0.2'
 
 # Use the database-backed adapter for Rails.cache
 gem 'solid_cache', '1.0.10'
